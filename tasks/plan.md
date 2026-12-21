@@ -80,7 +80,7 @@ Phase 6: PC Dashboard & Backups (V4)
 - [x] Task 1: Initialize Android Kotlin/Compose/Room/Glance/WorkManager project (`minSdk 26`, `compileSdk 37`, `targetSdk 36`, `com.even.tracker`)
 
 ### Phase 1: Foundation & Payment Notification Core (V1-alpha)
-- [ ] Task 2: Define Room schema, integer-paise `Money` type, and accounts (`Primary`, `Cash`, `Wallet`, optional manual bank accounts)
+- [x] Task 2: Define Room schema, integer-paise `Money` type, and accounts (`Primary`, `Cash`, `Wallet`, optional manual bank accounts)
 - [ ] Task 3: Build declarative payment-app parser registry (GPay, PhonePe, Paytm, BHIM, Amazon Pay) with JSON/Kotlin fixture tests
 - [ ] Task 4: Implement deduplication & re-post merge engine (merges re-posts/matching `refId`, keeps 2× ₹20 chai separate)
 - [ ] Task 5: Implement `NotificationListenerService` capture pipeline behind `TransactionSourceAdapter` (strict payment-app allowlist, zero SMS)

@@ -31,12 +31,12 @@ Sizing: **XS** (1 file), **S** (1-2 files), **M** (3-5 files).
 ### Task 2: Define Room schema, integer-paise `Money` type, and account entities
 **Description:** Create Room database schema for `accounts`, `raw_events`, `transactions`, `transaction_sources`, `balance_snapshots`, and `categories` using `Long` paise for all amounts. Support a default `Primary` UPI/Bank account, optional manual bank accounts (e.g., SBI, HDFC), `Cash`, `UPI Lite / Wallet`, and `CREDIT_CARD` (tracked as positive owed liability, excluded from spendable cash).
 **Acceptance criteria:**
-- [ ] All amounts stored strictly as integer paise (`Long`) with formatting helpers (`₹5,432.50`)
-- [ ] Foreign keys link `transactions` to `accounts` and `transaction_sources` to `raw_events`
-- [ ] Default categories seeded (Food, Travel, Kirana, Recharge, Bills, Entertainment, Rent, Income, Transfer, Other)
+- [x] All amounts stored strictly as integer paise (`Long`) with formatting helpers (`₹5,432.50`)
+- [x] Foreign keys link `transactions` to `accounts` and `transaction_sources` to `raw_events`
+- [x] Default categories seeded (Food, Travel, Kirana, Recharge, Bills, Entertainment, Rent, Income, Transfer, Other)
 **Verification:**
-- [ ] Tests pass: `./gradlew testDebugUnitTest --tests "*MoneyTest*"`
-- [ ] Build succeeds: `./gradlew assembleDebug`
+- [x] Tests pass: `./gradlew testDebugUnitTest --tests "*MoneyTest*"`
+- [x] Build succeeds: `./gradlew assembleDebug`
 **Dependencies:** Task 1
 **Files likely touched:**
 - `app/src/main/java/com/even/tracker/data/db/EvenDatabase.kt`
