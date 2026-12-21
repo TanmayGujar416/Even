@@ -65,11 +65,11 @@ Sizing: **XS** (1 file), **S** (1-2 files), **M** (3-5 files).
 ### Task 4: Implement deduplication & re-post merge engine
 **Description:** Implement pure-Kotlin deduplication that merges Android notification re-posts/updates (matching `notificationKey`, matching `refId`, or identical source + amount + merchant re-posted within a tight update window) while preserving legitimate same-amount rapid repeats (e.g., two ₹20 chai payments in 2 minutes with distinct keys). Keep cross-source merge hook ready for future adapters.
 **Acceptance criteria:**
-- [ ] Re-posted GPay notification with same `notificationKey` or `refId` produces 1 transaction
-- [ ] Two distinct GPay ₹20 chai payments 2 minutes apart remain 2 separate transactions
-- [ ] Delayed notification update with matching `refId` merges into the original transaction
+- [x] Re-posted GPay notification with same `notificationKey` or `refId` produces 1 transaction
+- [x] Two distinct GPay ₹20 chai payments 2 minutes apart remain 2 separate transactions
+- [x] Delayed notification update with matching `refId` merges into the original transaction
 **Verification:**
-- [ ] Tests pass: `./gradlew testDebugUnitTest --tests "*DeduplicatorTest*"`
+- [x] Tests pass: `./gradlew testDebugUnitTest --tests "*DeduplicatorTest*"`
 **Dependencies:** Task 3
 **Files likely touched:**
 - `app/src/main/java/com/even/tracker/domain/dedup/Deduplicator.kt`
