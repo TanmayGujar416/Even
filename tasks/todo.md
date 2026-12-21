@@ -141,10 +141,10 @@ Sizing: **XS** (1 file), **S** (1-2 files), **M** (3-5 files).
 ### Task 8: Implement OEM Battery Fix Wizard & listener health check
 **Description:** Detect phone manufacturer (`Build.MANUFACTURER`) and guide the user through autostart / unrestricted battery settings with safe direct intents (Xiaomi/Redmi/POCO, Oppo/Realme, Vivo/iQOO, OnePlus, Samsung, Pixel). Display live Notification Access and heartbeat status.
 **Acceptance criteria:**
-- [ ] Shows OEM-specific instructions and deep-link button catching both `ActivityNotFoundException` and `SecurityException` with safe fallback to App Info
-- [ ] Displays warning indicator if listener heartbeat is stale (> 24h)
+- [x] Shows OEM-specific instructions and deep-link button catching both `ActivityNotFoundException` and `SecurityException` with safe fallback to App Info
+- [x] Displays warning indicator if listener heartbeat is stale (> 24h)
 **Verification:**
-- [ ] Build succeeds: `./gradlew assembleDebug`
+- [x] Build succeeds: `./gradlew assembleDebug`
 - [ ] Manual check: Verify wizard intents resolve safely without crashing
 **Dependencies:** Task 5
 **Files likely touched:**
