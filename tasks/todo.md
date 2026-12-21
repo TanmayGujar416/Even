@@ -112,12 +112,12 @@ Sizing: **XS** (1 file), **S** (1-2 files), **M** (3-5 files).
 ### Task 7: Build minimal transaction ledger UI with Edit, Undo, and "Not mine"
 **Description:** Build the Home + Ledger Compose screens displaying Unified Net balance, account filter chips (`All`, `Primary`, `Cash`, `Wallet`), and chronological transactions with swipe-to-change-category, 1-tap delete with snackbar Undo, and a "Not mine" ignore action.
 **Acceptance criteria:**
-- [ ] Renders properly with Edge-to-Edge `WindowInsets` on `targetSdk 36`
-- [ ] User can change category with swipe or single tap
-- [ ] Delete removes entry immediately with working Undo snackbar
-- [ ] "Not mine" marks entry ignored so balance updates while `raw_events` prevents re-capture
+- [x] Renders properly with Edge-to-Edge `WindowInsets` on `targetSdk 36`
+- [x] User can change category with swipe or single tap
+- [x] Delete removes entry immediately with working Undo snackbar
+- [x] "Not mine" marks entry ignored so balance updates while `raw_events` prevents re-capture
 **Verification:**
-- [ ] Build succeeds: `./gradlew assembleDebug`
+- [x] Build succeeds: `./gradlew assembleDebug`
 - [ ] Manual check: Edit/ignore/undo fixture transactions and confirm balance updates live
 **Dependencies:** Task 6
 **Files likely touched:**
@@ -129,9 +129,9 @@ Sizing: **XS** (1 file), **S** (1-2 files), **M** (3-5 files).
 ---
 
 ### Checkpoint: Foundation & Capture Core
-- [ ] All unit tests pass (Money, ParserRegistry, Deduplicator, BalanceEngine)
-- [ ] Debug APK builds cleanly on `compileSdk 37` / `targetSdk 36`
-- [ ] End-to-end capture → Room → Ledger UI works with fixtures
+- [x] All unit tests pass (Money, ParserRegistry, Deduplicator, BalanceEngine)
+- [x] Debug APK builds cleanly on `compileSdk 37` / `targetSdk 36`
+- [x] End-to-end capture → Room → Ledger UI works with fixtures
 - [ ] Review with user before starting Phase 2
 
 ---

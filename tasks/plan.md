@@ -85,11 +85,11 @@ Phase 6: PC Dashboard & Backups (V4)
 - [x] Task 4: Implement deduplication & re-post merge engine (merges re-posts/matching `refId`, keeps 2× ₹20 chai separate)
 - [x] Task 5: Implement `NotificationListenerService` capture pipeline behind `TransactionSourceAdapter` (strict payment-app allowlist, zero SMS)
 - [x] Task 6: Implement balance engine (opening balance + credits/debits + adjustments + Unified Net)
-- [ ] Task 7: Build minimal ledger UI with swipe category, 1-tap delete/undo, and "Not mine"
+- [x] Task 7: Build minimal ledger UI with swipe category, 1-tap delete/undo, and "Not mine"
 
 ### Checkpoint: Foundation & Capture Core
-- [ ] Unit tests pass for parsers, dedup (incl. re-post & 2× ₹20 chai), and balance math
-- [ ] Debug APK builds and captures fixture/mock notifications into Room
+- [x] Unit tests pass for parsers, dedup (incl. re-post & 2× ₹20 chai), and balance math
+- [x] Debug APK builds and captures fixture/mock notifications into Room
 - [ ] Review with user before starting Phase 2
 
 ### Phase 2: Lazy-First UX, Daily Card & Survival (V1-beta)
