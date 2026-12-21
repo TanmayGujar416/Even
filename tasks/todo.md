@@ -170,10 +170,10 @@ Sizing: **XS** (1 file), **S** (1-2 files), **M** (3-5 files).
 ### Task 10: Build Glance home screen widget for 2-second cash & voice add
 **Description:** Create a Jetpack Glance home screen widget with a 1-tap mic button launching Android Speech Recognizer, parsing phrases like `chai 20`, `40 auto`, or `got 500 from rahul`, and saving straight to the `Cash` account with Undo notification.
 **Acceptance criteria:**
-- [ ] Parser handles `<item> <amount>`, `<amount> <item>`, and Hindi/English keywords (`chai`, `khana`, `mila`)
-- [ ] Saves cash transaction immediately after speech stops with no typing required
+- [x] Parser handles `<item> <amount>`, `<amount> <item>`, and Hindi/English keywords (`chai`, `khana`, `mila`)
+- [x] Saves cash transaction immediately after speech stops with no typing required
 **Verification:**
-- [ ] Tests pass: `./gradlew testDebugUnitTest --tests "*VoiceEntryParserTest*"`
+- [x] Tests pass: `./gradlew testDebugUnitTest --tests "*VoiceEntryParserTest*"`
 - [ ] Manual check: Place widget on home screen and add a cash entry via voice
 **Dependencies:** Task 6
 **Files likely touched:**
