@@ -155,11 +155,11 @@ Sizing: **XS** (1 file), **S** (1-2 files), **M** (3-5 files).
 ### Task 9: Build privacy-first onboarding with Daily Card time picker & opening balance
 **Description:** Create a quick 3-step onboarding flow explaining the local-only, zero-SMS promise, granting Notification Access, letting the user **choose their Daily Card time (default `10:00 PM`)**, and optionally setting an opening balance + Cash on hand.
 **Acceptance criteria:**
-- [ ] Requests `POST_NOTIFICATIONS` runtime permission cleanly on Android 13+ (API 33+)
-- [ ] Daily Card time defaults to `22:00` (`10:00 PM`), can be customized during onboarding, and persists in DataStore
-- [ ] User can skip opening balance and finish onboarding in under 30 seconds
+- [x] Requests `POST_NOTIFICATIONS` runtime permission cleanly on Android 13+ (API 33+)
+- [x] Daily Card time defaults to `22:00` (`10:00 PM`), can be customized during onboarding, and persists in DataStore
+- [x] User can skip opening balance and finish onboarding in under 30 seconds
 **Verification:**
-- [ ] Build succeeds: `./gradlew assembleDebug`
+- [x] Build succeeds: `./gradlew assembleDebug`
 - [ ] Manual check: Fresh install → onboarding → Home lands with chosen Daily Card time saved
 **Dependencies:** Task 7, Task 8
 **Files likely touched:**

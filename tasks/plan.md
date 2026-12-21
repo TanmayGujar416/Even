@@ -94,7 +94,7 @@ Phase 6: PC Dashboard & Backups (V4)
 
 ### Phase 2: Lazy-First UX, Daily Card & Survival (V1-beta)
 - [x] Task 8: Implement OEM Battery Fix Wizard & listener heartbeat diagnostics
-- [ ] Task 9: Build privacy-first onboarding with Daily Card time picker (default `10:00 PM`) & opening balance setup
+- [x] Task 9: Build privacy-first onboarding with Daily Card time picker (default `10:00 PM`) & opening balance setup
 - [ ] Task 10: Build Glance home screen widget for 2-sec cash add and voice input (`chai 20`)
 - [ ] Task 11: Implement Daily Card notification with inline actions (`Food | Split | Ignore`) & Doze-aware schedule (`AlarmManager.setWindow` / `setAndAllowWhileIdle`)
 - [ ] Task 12: Build in-app Daily Review sheet with Balance Verification & 1-tap Sync Balance
