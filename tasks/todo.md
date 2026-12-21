@@ -79,12 +79,12 @@ Sizing: **XS** (1 file), **S** (1-2 files), **M** (3-5 files).
 ### Task 5: Implement `NotificationListenerService` capture pipeline
 **Description:** Implement `EvenNotificationListenerService` using a strict payment-app package allowlist (zero SMS apps, zero chat apps) feeding a `TransactionSourceAdapter` interface. Persist raw payloads locally into `raw_events`, run `ParserRegistry` + `Deduplicator`, and write `transactions` via a coroutine scope.
 **Acceptance criteria:**
-- [ ] Non-allowlisted packages (SMS, WhatsApp, Instagram, etc.) are dropped immediately in memory
-- [ ] Ignores `Notification.FLAG_GROUP_SUMMARY` bundle summaries and redacted lock-screen content
-- [ ] Handles `onListenerConnected` heartbeat and calls `requestRebind()` on `onListenerDisconnected`
-- [ ] Supports local reprocessing of `raw_events` when parser rules are updated
+- [x] Non-allowlisted packages (SMS, WhatsApp, Instagram, etc.) are dropped immediately in memory
+- [x] Ignores `Notification.FLAG_GROUP_SUMMARY` bundle summaries and redacted lock-screen content
+- [x] Handles `onListenerConnected` heartbeat and calls `requestRebind()` on `onListenerDisconnected`
+- [x] Supports local reprocessing of `raw_events` when parser rules are updated
 **Verification:**
-- [ ] Build succeeds: `./gradlew assembleDebug`
+- [x] Build succeeds: `./gradlew assembleDebug`
 - [ ] Manual check: Feed fixture notification into pipeline / post test notification and verify Room row
 **Dependencies:** Task 4
 **Files likely touched:**

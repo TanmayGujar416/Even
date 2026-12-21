@@ -83,7 +83,7 @@ Phase 6: PC Dashboard & Backups (V4)
 - [x] Task 2: Define Room schema, integer-paise `Money` type, and accounts (`Primary`, `Cash`, `Wallet`, optional manual bank accounts)
 - [x] Task 3: Build declarative payment-app parser registry (GPay, PhonePe, Paytm, BHIM, Amazon Pay) with JSON/Kotlin fixture tests
 - [x] Task 4: Implement deduplication & re-post merge engine (merges re-posts/matching `refId`, keeps 2× ₹20 chai separate)
-- [ ] Task 5: Implement `NotificationListenerService` capture pipeline behind `TransactionSourceAdapter` (strict payment-app allowlist, zero SMS)
+- [x] Task 5: Implement `NotificationListenerService` capture pipeline behind `TransactionSourceAdapter` (strict payment-app allowlist, zero SMS)
 - [ ] Task 6: Implement balance engine (opening balance + credits/debits + adjustments + Unified Net)
 - [ ] Task 7: Build minimal ledger UI with swipe category, 1-tap delete/undo, and "Not mine"
 

@@ -67,6 +67,17 @@ interface RawEventDao {
     suspend fun updateStatus(id: Long, status: RawEventStatus)
 }
 
+data class TransactionSourceSummary(
+    val transactionId: Long,
+    val sourcePkg: String?,
+    val notificationKey: String?,
+    val direction: TransactionDirection,
+    val amountPaise: Long,
+    val merchantNorm: String,
+    val refId: String?,
+    val occurredAt: Long,
+)
+
 @Dao
 interface TransactionDao {
     @Query("SELECT * FROM transactions WHERE status != 'DELETED' ORDER BY occurredAt DESC, id DESC")
@@ -89,6 +100,26 @@ interface TransactionDao {
 
     @Query("SELECT * FROM transactions WHERE occurredAt BETWEEN :fromMillis AND :toMillis AND status != 'DELETED' ORDER BY occurredAt DESC")
     suspend fun getBetween(fromMillis: Long, toMillis: Long): List<TransactionEntity>
+
+    @Query(
+        """
+        SELECT t.id AS transactionId,
+               r.sourcePkg AS sourcePkg,
+               r.notificationKey AS notificationKey,
+               t.direction AS direction,
+               t.amountPaise AS amountPaise,
+               t.merchantNorm AS merchantNorm,
+               t.refId AS refId,
+               t.occurredAt AS occurredAt
+        FROM transactions t
+        LEFT JOIN transaction_sources ts ON ts.transactionId = t.id
+        LEFT JOIN raw_events r ON r.id = ts.rawEventId
+        WHERE t.occurredAt BETWEEN :fromMillis AND :toMillis
+          AND t.status != 'DELETED'
+        ORDER BY t.occurredAt DESC
+        """
+    )
+    suspend fun getSourceSummariesBetween(fromMillis: Long, toMillis: Long): List<TransactionSourceSummary>
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(transaction: TransactionEntity): Long
