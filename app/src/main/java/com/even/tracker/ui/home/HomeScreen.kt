@@ -43,6 +43,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -74,7 +75,8 @@ fun HomeScreen(
     var showAddCashDialog by remember { mutableStateOf(false) }
 
     fun triggerDelete(item: LedgerItemUi) {
-        viewModel.deleteTransaction(item.transaction.id)
+        val deletedId = item.transaction.id
+        viewModel.deleteTransaction(deletedId)
         scope.launch {
             snackbarHostState.currentSnackbarData?.dismiss()
             val result = snackbarHostState.showSnackbar(
@@ -85,13 +87,14 @@ fun HomeScreen(
             if (result == SnackbarResult.ActionPerformed) {
                 viewModel.undoLastRemoval()
             } else {
-                viewModel.clearUndoState()
+                viewModel.clearUndoState(forTransactionId = deletedId)
             }
         }
     }
 
     fun triggerNotMine(item: LedgerItemUi) {
-        viewModel.markNotMine(item.transaction.id)
+        val ignoredId = item.transaction.id
+        viewModel.markNotMine(ignoredId)
         scope.launch {
             snackbarHostState.currentSnackbarData?.dismiss()
             val result = snackbarHostState.showSnackbar(
@@ -102,7 +105,7 @@ fun HomeScreen(
             if (result == SnackbarResult.ActionPerformed) {
                 viewModel.undoLastRemoval()
             } else {
-                viewModel.clearUndoState()
+                viewModel.clearUndoState(forTransactionId = ignoredId)
             }
         }
     }
@@ -145,7 +148,7 @@ fun HomeScreen(
                 val displayedBalance = activeAccount?.balancePaise ?: state.summary.unifiedNetPaise
                 val statusLabel = when {
                     activeAccount?.isUnset == true -> "Unset balance"
-                    activeAccount?.isEstimated == false -> "Verified today"
+                    activeAccount?.isEstimated == false -> "Verified"
                     state.summary.accounts.all { it.isUnset } -> "Opening balance unset"
                     else -> "Estimated"
                 }
@@ -216,9 +219,13 @@ fun HomeScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            val word = if (state.needsReviewCount == 1) "entry" else "entries"
+                            val reviewText = if (state.needsReviewCount == 1) {
+                                "1 entry needs a quick tap"
+                            } else {
+                                "${state.needsReviewCount} entries need a quick tap"
+                            }
                             Text(
-                                text = "${state.needsReviewCount} $word need a quick tap",
+                                text = reviewText,
                                 style = MaterialTheme.typography.labelLarge,
                                 color = evenColors.warning,
                             )
@@ -241,13 +248,26 @@ fun HomeScreen(
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                             horizontalAlignment = Alignment.Start,
                         ) {
+                            val emptyAccountName = state.selectedAccountId?.let { id ->
+                                state.accounts.firstOrNull { it.id == id }?.name
+                            }
+                            val emptyBody = when (emptyAccountName) {
+                                "Primary" -> "UPI payment notifications (GPay, PhonePe, Paytm, BHIM) appear here automatically."
+                                "Wallet" -> "Add UPI Lite or wallet spends here to track them separately from your bank."
+                                else -> "Payment notifications appear here automatically, or add cash in a tap."
+                            }
+                            val emptyCta = when (emptyAccountName) {
+                                "Primary" -> "Add entry"
+                                "Wallet" -> "Add wallet spend"
+                                else -> "Add cash"
+                            }
                             Text(
                                 text = "No spends yet",
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
                             Text(
-                                text = "Payment notifications appear here automatically, or add cash in a tap.",
+                                text = emptyBody,
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -260,7 +280,7 @@ fun HomeScreen(
                                 shape = CircleShape,
                                 modifier = Modifier.heightIn(min = 48.dp),
                             ) {
-                                Text("Add cash")
+                                Text(emptyCta)
                             }
                         }
                     }
@@ -298,12 +318,14 @@ fun HomeScreen(
                         ) {
                             Column {
                                 group.items.forEachIndexed { index, item ->
-                                    TransactionRow(
-                                        item = item,
-                                        onTap = { editingItem = item },
-                                        onSwipeCategory = { categoryOnlyItem = item },
-                                        onSwipeDelete = { triggerDelete(item) },
-                                    )
+                                    key(item.transaction.id) {
+                                        TransactionRow(
+                                            item = item,
+                                            onTap = { editingItem = item },
+                                            onSwipeCategory = { categoryOnlyItem = item },
+                                            onSwipeDelete = { triggerDelete(item) },
+                                        )
+                                    }
                                     if (index < group.items.lastIndex) {
                                         HorizontalDivider(
                                             modifier = Modifier.padding(start = 68.dp),
@@ -410,10 +432,15 @@ fun HomeScreen(
     }
 
     if (showAddCashDialog) {
+        val defaultAccountId = state.selectedAccountId
+            ?: state.accounts.firstOrNull { it.name == "Cash" }?.id
+            ?: state.accounts.firstOrNull()?.id
         AddCashDialog(
+            accounts = state.accounts,
+            initialAccountId = defaultAccountId,
             onDismiss = { showAddCashDialog = false },
-            onSave = { label, amount ->
-                viewModel.addQuickCashEntry(label, amount)
+            onSave = { label, amount, accountId ->
+                viewModel.addQuickEntry(label, amount, accountId)
                 showAddCashDialog = false
             },
         )
@@ -431,7 +458,7 @@ private fun FilterPill(
 
     Box(
         modifier = Modifier
-            .heightIn(min = 40.dp)
+            .heightIn(min = 48.dp)
             .clip(CircleShape)
             .background(bg)
             .clickable(onClick = onClick)
@@ -504,15 +531,18 @@ private fun CategoryPickerContent(
 
 @Composable
 private fun AddCashDialog(
+    accounts: List<com.even.tracker.data.db.AccountEntity>,
+    initialAccountId: Long?,
     onDismiss: () -> Unit,
-    onSave: (String, String) -> Unit,
+    onSave: (String, String, Long?) -> Unit,
 ) {
     var label by remember { mutableStateOf("") }
     var amount by remember { mutableStateOf("") }
+    var selectedAccountId by remember { mutableStateOf(initialAccountId) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add cash") },
+        title = { Text("Add entry") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
@@ -530,11 +560,27 @@ private fun AddCashDialog(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     modifier = Modifier.fillMaxWidth(),
                 )
+                if (accounts.isNotEmpty()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        accounts.forEach { acc ->
+                            FilterPill(
+                                label = acc.name,
+                                selected = selectedAccountId == acc.id,
+                                onClick = { selectedAccountId = acc.id },
+                            )
+                        }
+                    }
+                }
             }
         },
         confirmButton = {
             Button(
-                onClick = { onSave(label, amount) },
+                onClick = { onSave(label, amount, selectedAccountId) },
                 enabled = Money.parseOrNull(amount)?.isPositive == true,
             ) {
                 Text("Save entry")

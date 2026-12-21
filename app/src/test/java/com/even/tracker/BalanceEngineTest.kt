@@ -134,5 +134,15 @@ class BalanceEngineTest {
         assertEquals(-12_000L, plan.adjustmentTransaction.amountPaise)
         assertEquals(SnapshotOrigin.USER_VERIFIED, plan.snapshot.origin)
         assertEquals(543_200L, plan.snapshot.balancePaise)
+
+        // Regression test for GSD Bug #1: adjustment at snapshot timestamp must NOT double-count.
+        val account = AccountEntity(id = 1L, name = "Primary", type = AccountType.BANK)
+        val afterSync = engine.computeAccountBalance(
+            account = account,
+            latestSnapshot = plan.snapshot,
+            transactionsSinceAnchor = listOf(plan.adjustmentTransaction),
+        )
+        assertEquals(543_200L, afterSync.balancePaise)
+        assertFalse(afterSync.isEstimated)
     }
 }

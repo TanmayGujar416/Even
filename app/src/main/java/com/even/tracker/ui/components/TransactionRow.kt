@@ -21,6 +21,8 @@ import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -48,18 +50,21 @@ fun TransactionRow(
     val evenColors = LocalEvenColors.current
     val haptics = LocalHapticFeedback.current
 
+    val currentOnSwipeCategory by rememberUpdatedState(onSwipeCategory)
+    val currentOnSwipeDelete by rememberUpdatedState(onSwipeDelete)
+
     val dismissState = rememberSwipeToDismissBoxState(
         confirmValueChange = { value ->
             when (value) {
                 SwipeToDismissBoxValue.StartToEnd -> {
                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onSwipeCategory()
-                    false // Keep row in place after opening category sheet
+                    currentOnSwipeCategory()
+                    false // Snap row cleanly back after opening category sheet
                 }
                 SwipeToDismissBoxValue.EndToStart -> {
                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onSwipeDelete()
-                    true
+                    currentOnSwipeDelete()
+                    false // Snap back so Undo never leaves a stuck red bar
                 }
                 SwipeToDismissBoxValue.Settled -> false
             }

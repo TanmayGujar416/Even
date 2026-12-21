@@ -205,4 +205,34 @@ class ParserRegistryTest {
         assertNull(failed)
         assertNull(collectRequest)
     }
+
+    @Test
+    fun merchantWithPreposition_andRefundForFailedOrder_parseCleanly() {
+        val chaiOnWheels = registry.parse(
+            RawNotificationInput(
+                sourcePkg = ParserRegistry.PKG_GPAY,
+                notificationKey = "gpay-cow",
+                title = "You paid ₹40 to Chai on Wheels",
+                body = "UPI Ref No 512345678901",
+                postedAt = now,
+            )
+        )
+        assertNotNull(chaiOnWheels)
+        assertEquals("Chai on Wheels", chaiOnWheels!!.merchantRaw)
+        assertEquals(4_000L, chaiOnWheels.amountPaise)
+
+        val refundFailed = registry.parse(
+            RawNotificationInput(
+                sourcePkg = ParserRegistry.PKG_AMAZON_PAY,
+                notificationKey = "amz-refund-fail",
+                title = "Refund processed",
+                body = "Refund for failed order ₹199 from Swiggy",
+                postedAt = now,
+            )
+        )
+        assertNotNull(refundFailed)
+        assertEquals(TransactionDirection.CREDIT, refundFailed!!.direction)
+        assertEquals(19_900L, refundFailed.amountPaise)
+        assertEquals("Swiggy", refundFailed.merchantRaw)
+    }
 }

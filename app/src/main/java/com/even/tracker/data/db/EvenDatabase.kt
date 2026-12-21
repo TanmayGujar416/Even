@@ -7,9 +7,6 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverter
 import androidx.room.TypeConverters
 import androidx.sqlite.db.SupportSQLiteDatabase
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 
 class EvenTypeConverters {
     @TypeConverter fun fromAccountType(value: AccountType): String = value.name
@@ -83,19 +80,26 @@ abstract class EvenDatabase : RoomDatabase() {
         }
 
         private fun buildDatabase(context: Context): EvenDatabase {
-            lateinit var db: EvenDatabase
-            db = Room.databaseBuilder(context, EvenDatabase::class.java, DB_NAME)
+            return Room.databaseBuilder(context, EvenDatabase::class.java, DB_NAME)
                 .addCallback(object : Callback() {
-                    override fun onCreate(sqliteDb: SupportSQLiteDatabase) {
-                        super.onCreate(sqliteDb)
-                        CoroutineScope(Dispatchers.IO).launch {
-                            db.categoryDao().insertAll(DEFAULT_CATEGORIES)
-                            db.accountDao().insertAll(DEFAULT_ACCOUNTS)
+                    override fun onCreate(db: SupportSQLiteDatabase) {
+                        super.onCreate(db)
+                        // Seed synchronously inside onCreate to prevent first-launch duplicate rows.
+                        DEFAULT_CATEGORIES.forEach { cat ->
+                            db.execSQL(
+                                "INSERT OR IGNORE INTO categories (name, iconKey, isSystem) VALUES (?, ?, ?)",
+                                arrayOf<Any>(cat.name, cat.iconKey, if (cat.isSystem) 1 else 0),
+                            )
+                        }
+                        DEFAULT_ACCOUNTS.forEach { acc ->
+                            db.execSQL(
+                                "INSERT OR IGNORE INTO accounts (name, type, openingBalancePaise, cachedBalancePaise, lastVerifiedAt, isDefault) VALUES (?, ?, ?, ?, ?, ?)",
+                                arrayOf<Any?>(acc.name, acc.type.name, acc.openingBalancePaise, acc.cachedBalancePaise, acc.lastVerifiedAt, if (acc.isDefault) 1 else 0),
+                            )
                         }
                     }
                 })
                 .build()
-            return db
         }
     }
 }

@@ -95,7 +95,7 @@ interface TransactionDao {
     @Query("SELECT * FROM transactions WHERE refId = :refId AND status != 'DELETED' LIMIT 1")
     suspend fun findByRefId(refId: String): TransactionEntity?
 
-    @Query("SELECT * FROM transactions WHERE accountId = :accountId AND status NOT IN ('IGNORED', 'DELETED') AND occurredAt >= :sinceMillis ORDER BY occurredAt ASC")
+    @Query("SELECT * FROM transactions WHERE accountId = :accountId AND status NOT IN ('IGNORED', 'DELETED') AND occurredAt > :sinceMillis ORDER BY occurredAt ASC")
     suspend fun getForBalanceSince(accountId: Long, sinceMillis: Long): List<TransactionEntity>
 
     @Query("SELECT * FROM transactions WHERE occurredAt BETWEEN :fromMillis AND :toMillis AND status != 'DELETED' ORDER BY occurredAt DESC")

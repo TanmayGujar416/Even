@@ -32,7 +32,10 @@ class ParserRegistry(
         if (combined.isBlank()) return null
 
         val lower = combined.lowercase()
-        if (ignoreKeywords.any { lower.contains(it) }) return null
+        val isRefundOrPaidException = lower.contains("refund of") ||
+            lower.contains("refund for") ||
+            lower.contains("autopay mandate paid")
+        if (!isRefundOrPaidException && ignoreKeywords.any { lower.contains(it) }) return null
 
         // Check combined text first, then body alone, then title alone for anchored patterns.
         val candidates = listOf(combined, input.body.trim(), input.title.trim())
@@ -141,7 +144,7 @@ class ParserRegistry(
                 id = "gpay_debit_paid_to",
                 sourcePkg = PKG_GPAY,
                 direction = TransactionDirection.DEBIT,
-                pattern = """(?:you\s+)?paid\s+(?:₹|rs\.?|inr)\s*([0-9,]+(?:\.[0-9]{1,2})?)\s+to\s+([^.|\n]+?)(?:\s+(?:via|on|ref|utr|upi\s+ref)\b|\.|\n|$)""",
+                pattern = """(?:you\s+)?paid\s+(?:₹|rs\.?|inr)\s*([0-9,]+(?:\.[0-9]{1,2})?)\s+to\s+([^.|\n]+?)(?:\s+(?:via\s+(?:upi|gpay|phonepe|paytm|bank)|on\s+\d|ref\b|utr\b|upi\s+ref\b)|\.|\n|$)""",
                 amountGroup = 1,
                 merchantGroup = 2,
             ),
@@ -149,7 +152,7 @@ class ParserRegistry(
                 id = "gpay_credit_received",
                 sourcePkg = PKG_GPAY,
                 direction = TransactionDirection.CREDIT,
-                pattern = """(?:received|got)\s+(?:₹|rs\.?|inr)\s*([0-9,]+(?:\.[0-9]{1,2})?)\s+from\s+([^.|\n]+?)(?:\s+(?:via|on|ref|utr|upi\s+ref)\b|\.|\n|$)""",
+                pattern = """(?:received|got)\s+(?:₹|rs\.?|inr)\s*([0-9,]+(?:\.[0-9]{1,2})?)\s+from\s+([^.|\n]+?)(?:\s+(?:via\s+(?:upi|gpay|phonepe|paytm|bank)|on\s+\d|ref\b|utr\b|upi\s+ref\b)|\.|\n|$)""",
                 amountGroup = 1,
                 merchantGroup = 2,
             ),
@@ -165,7 +168,7 @@ class ParserRegistry(
                 id = "phonepe_debit_paid",
                 sourcePkg = PKG_PHONEPE,
                 direction = TransactionDirection.DEBIT,
-                pattern = """(?:paid|sent)\s+(?:₹|rs\.?|inr)\s*([0-9,]+(?:\.[0-9]{1,2})?)\s+to\s+([^.|\n]+?)(?:\s+(?:successfully|via|on|ref|utr|upi)\b|\.|\n|$)""",
+                pattern = """(?:paid|sent)\s+(?:₹|rs\.?|inr)\s*([0-9,]+(?:\.[0-9]{1,2})?)\s+to\s+([^.|\n]+?)(?:\s+(?:successfully\b|via\s+(?:upi|gpay|phonepe|paytm|bank)|on\s+\d|ref\b|utr\b|upi\b)|\.|\n|$)""",
                 amountGroup = 1,
                 merchantGroup = 2,
             ),
@@ -173,7 +176,7 @@ class ParserRegistry(
                 id = "phonepe_credit_received",
                 sourcePkg = PKG_PHONEPE,
                 direction = TransactionDirection.CREDIT,
-                pattern = """(?:received|credited)\s+(?:₹|rs\.?|inr)\s*([0-9,]+(?:\.[0-9]{1,2})?)\s+from\s+([^.|\n]+?)(?:\s+(?:in|via|on|ref|utr|upi)\b|\.|\n|$)""",
+                pattern = """(?:received|credited)\s+(?:₹|rs\.?|inr)\s*([0-9,]+(?:\.[0-9]{1,2})?)\s+from\s+([^.|\n]+?)(?:\s+(?:in\s+your|via\s+(?:upi|gpay|phonepe|paytm|bank)|on\s+\d|ref\b|utr\b|upi\b)|\.|\n|$)""",
                 amountGroup = 1,
                 merchantGroup = 2,
             ),
@@ -181,7 +184,7 @@ class ParserRegistry(
                 id = "paytm_debit_paid",
                 sourcePkg = PKG_PAYTM,
                 direction = TransactionDirection.DEBIT,
-                pattern = """(?:paid|sent)\s+(?:₹|rs\.?|inr)\s*([0-9,]+(?:\.[0-9]{1,2})?)(?:\s+to\s+([^.|\n]+?))?(?:\s+(?:via|from|on|ref|utr|upi)\b|\.|\n|$)""",
+                pattern = """(?:paid|sent)\s+(?:₹|rs\.?|inr)\s*([0-9,]+(?:\.[0-9]{1,2})?)(?:\s+to\s+([^.|\n]+?))?(?:\s+(?:via\s+(?:upi|gpay|phonepe|paytm|bank)|from\s+your|on\s+\d|ref\b|utr\b|upi\b)|\.|\n|$)""",
                 amountGroup = 1,
                 merchantGroup = 2,
             ),
@@ -189,7 +192,7 @@ class ParserRegistry(
                 id = "paytm_credit_received",
                 sourcePkg = PKG_PAYTM,
                 direction = TransactionDirection.CREDIT,
-                pattern = """(?:received|got)\s+(?:₹|rs\.?|inr)\s*([0-9,]+(?:\.[0-9]{1,2})?)(?:\s+from\s+([^.|\n]+?))?(?:\s+(?:in|via|on|ref|utr|upi)\b|\.|\n|$)""",
+                pattern = """(?:received|got)\s+(?:₹|rs\.?|inr)\s*([0-9,]+(?:\.[0-9]{1,2})?)(?:\s+from\s+([^.|\n]+?))?(?:\s+(?:in\s+your|via\s+(?:upi|gpay|phonepe|paytm|bank)|on\s+\d|ref\b|utr\b|upi\b)|\.|\n|$)""",
                 amountGroup = 1,
                 merchantGroup = 2,
             ),
@@ -197,7 +200,7 @@ class ParserRegistry(
                 id = "bhim_debit_paid",
                 sourcePkg = PKG_BHIM,
                 direction = TransactionDirection.DEBIT,
-                pattern = """(?:paid|debited|sent)\s+(?:₹|rs\.?|inr)\s*([0-9,]+(?:\.[0-9]{1,2})?)\s+to\s+([^.|\n]+?)(?:\s+(?:via|on|ref|utr|upi)\b|\.|\n|$)""",
+                pattern = """(?:paid|debited|sent)\s+(?:₹|rs\.?|inr)\s*([0-9,]+(?:\.[0-9]{1,2})?)\s+to\s+([^.|\n]+?)(?:\s+(?:via\s+(?:upi|gpay|phonepe|paytm|bank)|on\s+\d|ref\b|utr\b|upi\b)|\.|\n|$)""",
                 amountGroup = 1,
                 merchantGroup = 2,
             ),
@@ -205,7 +208,7 @@ class ParserRegistry(
                 id = "bhim_credit_received",
                 sourcePkg = PKG_BHIM,
                 direction = TransactionDirection.CREDIT,
-                pattern = """(?:received|credited)\s+(?:₹|rs\.?|inr)\s*([0-9,]+(?:\.[0-9]{1,2})?)\s+from\s+([^.|\n]+?)(?:\s+(?:via|on|ref|utr|upi)\b|\.|\n|$)""",
+                pattern = """(?:received|credited)\s+(?:₹|rs\.?|inr)\s*([0-9,]+(?:\.[0-9]{1,2})?)\s+from\s+([^.|\n]+?)(?:\s+(?:via\s+(?:upi|gpay|phonepe|paytm|bank)|on\s+\d|ref\b|utr\b|upi\b)|\.|\n|$)""",
                 amountGroup = 1,
                 merchantGroup = 2,
             ),
@@ -213,7 +216,7 @@ class ParserRegistry(
                 id = "amazonpay_debit_paid",
                 sourcePkg = PKG_AMAZON_PAY,
                 direction = TransactionDirection.DEBIT,
-                pattern = """(?:paid|sent)\s+(?:₹|rs\.?|inr)\s*([0-9,]+(?:\.[0-9]{1,2})?)\s+(?:to|at)\s+([^.|\n]+?)(?:\s+(?:via|on|ref|utr|using|upi)\b|\.|\n|$)""",
+                pattern = """(?:paid|sent)\s+(?:₹|rs\.?|inr)\s*([0-9,]+(?:\.[0-9]{1,2})?)\s+(?:to|at)\s+([^.|\n]+?)(?:\s+(?:via\s+(?:upi|gpay|phonepe|paytm|bank)|on\s+\d|ref\b|utr\b|using\b|upi\b)|\.|\n|$)""",
                 amountGroup = 1,
                 merchantGroup = 2,
             ),
@@ -221,7 +224,7 @@ class ParserRegistry(
                 id = "amazonpay_credit_received",
                 sourcePkg = PKG_AMAZON_PAY,
                 direction = TransactionDirection.CREDIT,
-                pattern = """(?:received|refund\s+of|cashback\s+of)\s+(?:₹|rs\.?|inr)\s*([0-9,]+(?:\.[0-9]{1,2})?)(?:\s+from\s+([^.|\n]+?))?(?:\s+(?:in|to|via|on|ref|utr)\b|\.|\n|$)""",
+                pattern = """(?:received|refund\s+(?:of|for\s+.+?)|cashback\s+of)\s+(?:₹|rs\.?|inr)\s*([0-9,]+(?:\.[0-9]{1,2})?)(?:\s+from\s+([^.|\n]+?))?(?:\s+(?:in\s+your|to\s+your|via\s+(?:upi|gpay|phonepe|paytm|bank)|on\s+\d|ref\b|utr\b)|\.|\n|$)""",
                 amountGroup = 1,
                 merchantGroup = 2,
             ),

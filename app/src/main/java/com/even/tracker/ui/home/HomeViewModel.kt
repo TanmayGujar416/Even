@@ -16,6 +16,7 @@ import com.even.tracker.domain.Money
 import com.even.tracker.domain.balance.AccountBalanceResult
 import com.even.tracker.domain.balance.BalanceEngine
 import com.even.tracker.domain.balance.UnifiedBalanceSummary
+import com.even.tracker.domain.parser.ParserRegistry
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -191,17 +192,20 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun clearUndoState() {
-        lastDeletedTx.value = null
+    fun clearUndoState(forTransactionId: Long? = null) {
+        if (forTransactionId == null || lastDeletedTx.value?.first == forTransactionId) {
+            lastDeletedTx.value = null
+        }
     }
 
-    fun addQuickCashEntry(label: String, amountText: String) {
+    fun addQuickEntry(label: String, amountText: String, targetAccountId: Long? = null) {
         val money = Money.parseOrNull(amountText) ?: return
         if (!money.isPositive) return
         val cleanLabel = label.trim().ifEmpty { "Cash spend" }
 
         viewModelScope.launch {
-            val cashAccount = accountDao.getFirstByType(AccountType.CASH)
+            val account = targetAccountId?.let { accountDao.getById(it) }
+                ?: accountDao.getFirstByType(AccountType.CASH)
                 ?: accountDao.getDefault()
                 ?: AccountEntity(name = "Cash", type = AccountType.CASH).let {
                     val id = accountDao.insert(it)
@@ -210,12 +214,12 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
             transactionDao.insert(
                 TransactionEntity(
-                    accountId = cashAccount.id,
+                    accountId = account.id,
                     categoryId = null,
                     direction = TransactionDirection.DEBIT,
                     amountPaise = money.paise,
                     merchantRaw = cleanLabel,
-                    merchantNorm = cleanLabel.lowercase(),
+                    merchantNorm = ParserRegistry.normalizeMerchant(cleanLabel),
                     refId = null,
                     occurredAt = System.currentTimeMillis(),
                     confidence = 1.0f,

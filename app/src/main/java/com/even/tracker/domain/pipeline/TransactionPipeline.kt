@@ -46,15 +46,12 @@ class TransactionPipeline(
                 title = input.title,
                 body = input.body,
                 postedAt = input.postedAt,
-                status = RawEventStatus.PARSED,
+                status = RawEventStatus.IGNORED, // Promoted to PARSED/DUPLICATE only after rule match.
             )
         )
 
         val parsed = parserRegistry.parse(input)
-        if (parsed == null) {
-            rawEventDao.updateStatus(rawEventId, RawEventStatus.IGNORED)
-            return PipelineResult.IgnoredUnparsed(rawEventId)
-        }
+            ?: return PipelineResult.IgnoredUnparsed(rawEventId)
 
         return persistParsedEvent(rawEventId, parsed)
     }
@@ -78,7 +75,7 @@ class TransactionPipeline(
                 )
             ) ?: continue
             val result = persistParsedEvent(raw.id, parsed)
-            if (result is PipelineResult.Created || result is PipelineResult.Merged) {
+            if (result is PipelineResult.Created) {
                 recovered++
             }
         }

@@ -72,7 +72,7 @@ class BalanceEngine {
             tx.accountId == account.id &&
                 tx.status != TransactionStatus.IGNORED &&
                 tx.status != TransactionStatus.DELETED &&
-                tx.occurredAt >= anchorTime
+                tx.occurredAt > anchorTime
         }
 
         val deltaPaise = activeDeltas.sumOf { tx ->
