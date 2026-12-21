@@ -97,12 +97,12 @@ Sizing: **XS** (1 file), **S** (1-2 files), **M** (3-5 files).
 ### Task 6: Implement balance engine (opening + delta + adjustments + Unified Net)
 **Description:** Build `BalanceEngine` for V1 (no SMS `Avl Bal`): calculates each account's balance from its latest anchor snapshot (`OPENING` or `USER_VERIFIED`) plus subsequent `credits - debits + adjustments`. Treats internal self-transfers (`TRANSFER`, e.g., `Primary → Cash` or credit card bill payment) as neutral to total spend and keeps `CREDIT_CARD` liability separate from spendable cash. Computes `Unified Net = Active Cash/Bank Accounts + To Receive - To Pay` (receivable/payable provider stubbed to `0L` until Phase 4 wires `splits`/`settlements`).
 **Acceptance criteria:**
-- [ ] Credit entries increment balance; debit entries decrement balance; ignored/deleted entries excluded
-- [ ] Internal `TRANSFER` entries move balance without inflating spend totals
-- [ ] User balance correction creates an explicit `ADJUSTMENT` record and `USER_VERIFIED` snapshot
-- [ ] Handles unset opening balance gracefully (`Unset — tap to set`)
+- [x] Credit entries increment balance; debit entries decrement balance; ignored/deleted entries excluded
+- [x] Internal `TRANSFER` entries move balance without inflating spend totals
+- [x] User balance correction creates an explicit `ADJUSTMENT` record and `USER_VERIFIED` snapshot
+- [x] Handles unset opening balance gracefully (`Unset — tap to set`)
 **Verification:**
-- [ ] Tests pass: `./gradlew testDebugUnitTest --tests "*BalanceEngineTest*"`
+- [x] Tests pass: `./gradlew testDebugUnitTest --tests "*BalanceEngineTest*"`
 **Dependencies:** Task 5
 **Files likely touched:**
 - `app/src/main/java/com/even/tracker/domain/balance/BalanceEngine.kt`
