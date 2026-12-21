@@ -49,11 +49,11 @@ Sizing: **XS** (1 file), **S** (1-2 files), **M** (3-5 files).
 ### Task 3: Build declarative payment-app parser registry with fixture tests
 **Description:** Build a pure-Kotlin parser registry supporting **payment app notifications only** (GPay, PhonePe, Paytm, BHIM, Amazon Pay — zero SMS parsers in V1) returning structured `ParsedEvent` (`DEBIT`/`CREDIT`, amount paise, merchant/counterparty, optional UPI `refId`, parsed timestamp). Validate against curated realistic test fixtures.
 **Acceptance criteria:**
-- [ ] Accurately parses sent/paid (`DEBIT`) and received (`CREDIT`) notifications for GPay, PhonePe, Paytm, BHIM, and Amazon Pay
-- [ ] Safely ignores promotional banners, rewards, scratch cards, and non-transaction alerts
-- [ ] Fixture suite covers edge formats (commas, decimals, missing merchant, emoji, Hindi/English phrasing)
+- [x] Accurately parses sent/paid (`DEBIT`) and received (`CREDIT`) notifications for GPay, PhonePe, Paytm, BHIM, and Amazon Pay
+- [x] Safely ignores promotional banners, rewards, scratch cards, and non-transaction alerts
+- [x] Fixture suite covers edge formats (commas, decimals, missing merchant, emoji, Hindi/English phrasing)
 **Verification:**
-- [ ] Tests pass: `./gradlew testDebugUnitTest --tests "*ParserRegistryTest*"`
+- [x] Tests pass: `./gradlew testDebugUnitTest --tests "*ParserRegistryTest*"`
 **Dependencies:** Task 2
 **Files likely touched:**
 - `app/src/main/java/com/even/tracker/domain/parser/ParsedEvent.kt`

@@ -1,0 +1,120 @@
+{
+  "version": 1,
+  "scope": "payment_apps_only_v1",
+  "allowlist": [
+    "com.google.android.apps.nbu.paisa.user",
+    "com.phonepe.app",
+    "net.one97.paytm",
+    "in.org.npci.upiapp",
+    "in.amazon.mShop.android.shopping"
+  ],
+  "ignoreKeywords": [
+    "scratch card",
+    "cashback offer",
+    "you won a reward",
+    "better luck",
+    "invite friends",
+    "refer and earn",
+    "offer ends",
+    "loan approved",
+    "pre-approved",
+    "requested money",
+    "payment request",
+    "collect request",
+    "mandate",
+    "autopay reminder",
+    "failed",
+    "declined",
+    "pending approval"
+  ],
+  "rules": [
+    {
+      "id": "gpay_debit_paid_to",
+      "sourcePkg": "com.google.android.apps.nbu.paisa.user",
+      "direction": "DEBIT",
+      "pattern": "(?:you\\s+)?paid\\s+(?:₹|rs\\.?|inr)\\s*([0-9,]+(?:\\.[0-9]{1,2})?)\\s+to\\s+([^.|\\n]+?)(?:\\s+(?:via|on|ref|utr|upi\\s+ref)\\b|\\.|\\n|$)",
+      "amountGroup": 1,
+      "merchantGroup": 2
+    },
+    {
+      "id": "gpay_credit_received",
+      "sourcePkg": "com.google.android.apps.nbu.paisa.user",
+      "direction": "CREDIT",
+      "pattern": "(?:received|got)\\s+(?:₹|rs\\.?|inr)\\s*([0-9,]+(?:\\.[0-9]{1,2})?)\\s+from\\s+([^.|\\n]+?)(?:\\s+(?:via|on|ref|utr|upi\\s+ref)\\b|\\.|\\n|$)",
+      "amountGroup": 1,
+      "merchantGroup": 2
+    },
+    {
+      "id": "gpay_credit_paid_you",
+      "sourcePkg": "com.google.android.apps.nbu.paisa.user",
+      "direction": "CREDIT",
+      "pattern": "^([^|\\n]+?)\\s+paid\\s+you\\s+(?:₹|rs\\.?|inr)\\s*([0-9,]+(?:\\.[0-9]{1,2})?)",
+      "amountGroup": 2,
+      "merchantGroup": 1
+    },
+    {
+      "id": "phonepe_debit_paid",
+      "sourcePkg": "com.phonepe.app",
+      "direction": "DEBIT",
+      "pattern": "(?:paid|sent)\\s+(?:₹|rs\\.?|inr)\\s*([0-9,]+(?:\\.[0-9]{1,2})?)\\s+to\\s+([^.|\\n]+?)(?:\\s+(?:successfully|via|on|ref|utr|upi)\\b|\\.|\\n|$)",
+      "amountGroup": 1,
+      "merchantGroup": 2
+    },
+    {
+      "id": "phonepe_credit_received",
+      "sourcePkg": "com.phonepe.app",
+      "direction": "CREDIT",
+      "pattern": "(?:received|credited)\\s+(?:₹|rs\\.?|inr)\\s*([0-9,]+(?:\\.[0-9]{1,2})?)\\s+from\\s+([^.|\\n]+?)(?:\\s+(?:in|via|on|ref|utr|upi)\\b|\\.|\\n|$)",
+      "amountGroup": 1,
+      "merchantGroup": 2
+    },
+    {
+      "id": "paytm_debit_paid",
+      "sourcePkg": "net.one97.paytm",
+      "direction": "DEBIT",
+      "pattern": "(?:paid|sent)\\s+(?:₹|rs\\.?|inr)\\s*([0-9,]+(?:\\.[0-9]{1,2})?)(?:\\s+to\\s+([^.|\\n]+?))?(?:\\s+(?:via|from|on|ref|utr|upi)\\b|\\.|\\n|$)",
+      "amountGroup": 1,
+      "merchantGroup": 2
+    },
+    {
+      "id": "paytm_credit_received",
+      "sourcePkg": "net.one97.paytm",
+      "direction": "CREDIT",
+      "pattern": "(?:received|got)\\s+(?:₹|rs\\.?|inr)\\s*([0-9,]+(?:\\.[0-9]{1,2})?)(?:\\s+from\\s+([^.|\\n]+?))?(?:\\s+(?:in|via|on|ref|utr|upi)\\b|\\.|\\n|$)",
+      "amountGroup": 1,
+      "merchantGroup": 2
+    },
+    {
+      "id": "bhim_debit_paid",
+      "sourcePkg": "in.org.npci.upiapp",
+      "direction": "DEBIT",
+      "pattern": "(?:paid|debited|sent)\\s+(?:₹|rs\\.?|inr)\\s*([0-9,]+(?:\\.[0-9]{1,2})?)\\s+to\\s+([^.|\\n]+?)(?:\\s+(?:via|on|ref|utr|upi)\\b|\\.|\\n|$)",
+      "amountGroup": 1,
+      "merchantGroup": 2
+    },
+    {
+      "id": "bhim_credit_received",
+      "sourcePkg": "in.org.npci.upiapp",
+      "direction": "CREDIT",
+      "pattern": "(?:received|credited)\\s+(?:₹|rs\\.?|inr)\\s*([0-9,]+(?:\\.[0-9]{1,2})?)\\s+from\\s+([^.|\\n]+?)(?:\\s+(?:via|on|ref|utr|upi)\\b|\\.|\\n|$)",
+      "amountGroup": 1,
+      "merchantGroup": 2
+    },
+    {
+      "id": "amazonpay_debit_paid",
+      "sourcePkg": "in.amazon.mShop.android.shopping",
+      "direction": "DEBIT",
+      "pattern": "(?:paid|sent)\\s+(?:₹|rs\\.?|inr)\\s*([0-9,]+(?:\\.[0-9]{1,2})?)\\s+(?:to|at)\\s+([^.|\\n]+?)(?:\\s+(?:via|on|ref|utr|using|upi)\\b|\\.|\\n|$)",
+      "amountGroup": 1,
+      "merchantGroup": 2
+    },
+    {
+      "id": "amazonpay_credit_received",
+      "sourcePkg": "in.amazon.mShop.android.shopping",
+      "direction": "CREDIT",
+      "pattern": "(?:received|refund\\s+of|cashback\\s+of)\\s+(?:₹|rs\\.?|inr)\\s*([0-9,]+(?:\\.[0-9]{1,2})?)(?:\\s+from\\s+([^.|\\n]+?))?(?:\\s+(?:in|to|via|on|ref|utr)\\b|\\.|\\n|$)",
+      "amountGroup": 1,
+      "merchantGroup": 2
+    }
+  ]
+}
