@@ -10,19 +10,23 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.lifecycle.lifecycleScope
 import com.even.tracker.data.db.AccountType
 import com.even.tracker.data.db.BalanceSnapshotEntity
 import com.even.tracker.data.db.EvenDatabase
 import com.even.tracker.data.db.SnapshotOrigin
 import com.even.tracker.data.prefs.AppPrefs
-import com.even.tracker.data.prefs.EvenPreferences
 import com.even.tracker.ui.home.HomeScreen
 import com.even.tracker.ui.home.HomeViewModel
+import com.even.tracker.ui.onboarding.BatteryWizardScreen
 import com.even.tracker.ui.onboarding.OnboardingScreen
+import com.even.tracker.ui.settings.SettingsScreen
 import com.even.tracker.ui.theme.EvenTheme
+import com.even.tracker.worker.DailyCardScheduler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
@@ -51,17 +55,49 @@ class MainActivity : ComponentActivity() {
                         return@Surface
                     }
 
-                    if (!current.onboardingCompleted) {
-                        OnboardingScreen(
-                            onComplete = { hour, minute, primaryPaise, cashPaise ->
-                                scope.launch(Dispatchers.IO) {
-                                    saveOpeningBalances(primaryPaise, cashPaise)
-                                    appPrefs.completeOnboarding(hour, minute)
-                                }
-                            },
-                        )
-                    } else {
-                        HomeScreen(viewModel = homeViewModel)
+                    var showSettings by remember { mutableStateOf(false) }
+                    var showBatteryWizard by remember { mutableStateOf(false) }
+
+                    when {
+                        !current.onboardingCompleted -> {
+                            OnboardingScreen(
+                                onComplete = { hour, minute, primaryPaise, cashPaise ->
+                                    DailyCardScheduler.scheduleDaily(applicationContext, hour, minute)
+                                    scope.launch(Dispatchers.IO) {
+                                        saveOpeningBalances(primaryPaise, cashPaise)
+                                        appPrefs.completeOnboarding(hour, minute)
+                                    }
+                                },
+                            )
+                        }
+
+                        showBatteryWizard -> {
+                            BatteryWizardScreen(
+                                onContinue = { showBatteryWizard = false },
+                            )
+                        }
+
+                        showSettings -> {
+                            SettingsScreen(
+                                dailyCardHour = current.dailyCardHour,
+                                dailyCardMinute = current.dailyCardMinute,
+                                onDailyCardTimeChange = { hour, minute ->
+                                    DailyCardScheduler.scheduleDaily(applicationContext, hour, minute)
+                                    scope.launch(Dispatchers.IO) {
+                                        appPrefs.setDailyCardTime(hour, minute)
+                                    }
+                                },
+                                onOpenBatteryWizard = { showBatteryWizard = true },
+                                onBack = { showSettings = false },
+                            )
+                        }
+
+                        else -> {
+                            HomeScreen(
+                                viewModel = homeViewModel,
+                                onOpenSettings = { showSettings = true },
+                            )
+                        }
                     }
                 }
             }

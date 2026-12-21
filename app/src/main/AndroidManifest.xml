@@ -48,6 +48,18 @@
                 android:resource="@xml/quick_add_widget_info" />
         </receiver>
 
+        <receiver
+            android:name=".service.NotificationActionReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.even.tracker.ACTION_DAILY_CARD_ALARM" />
+                <action android:name="com.even.tracker.ACTION_ALL_CORRECT" />
+                <action android:name="com.even.tracker.ACTION_MARK_FOOD" />
+                <action android:name="com.even.tracker.ACTION_MARK_SPLIT" />
+                <action android:name="com.even.tracker.ACTION_IGNORE" />
+            </intent-filter>
+        </receiver>
+
     </application>
 
 </manifest>

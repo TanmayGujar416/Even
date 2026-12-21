@@ -187,10 +187,10 @@ Sizing: **XS** (1 file), **S** (1-2 files), **M** (3-5 files).
 ### Task 11: Implement Daily Card notification with inline actions & Settings time editor
 **Description:** Schedule the Daily Card trigger using `AlarmManager.setWindow` / `setAndAllowWhileIdle` (no `SCHEDULE_EXACT_ALARM` permission required) invoking the notifier / expedited `WorkManager` job so the user's chosen time (default `10:00 PM`, editable anytime in Settings) fires reliably through Android Doze. Posts today's spend, balance, category breakdown, and tomorrow alert with inline action buttons (`All correct` / `Food | Split | Ignore`) handled via `NotificationActionReceiver` with zero app opening.
 **Acceptance criteria:**
-- [ ] Changing Daily Card time in Settings immediately reschedules the alarm/worker trigger
-- [ ] Inline notification buttons update Room directly without opening the app
+- [x] Changing Daily Card time in Settings immediately reschedules the alarm/worker trigger
+- [x] Inline notification buttons update Room directly without opening the app
 **Verification:**
-- [ ] Build succeeds: `./gradlew assembleDebug`
+- [x] Build succeeds: `./gradlew assembleDebug`
 - [ ] Manual check: Trigger Daily Card from Settings, test each inline button, and reschedule time
 **Dependencies:** Task 7, Task 9
 **Files likely touched:**
