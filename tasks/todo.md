@@ -204,10 +204,10 @@ Sizing: **XS** (1 file), **S** (1-2 files), **M** (3-5 files).
 ### Task 12: Build in-app Daily Review sheet with Balance Verification & Sync Balance
 **Description:** Build the Daily Review sheet displaying today's summary, uncertain items needing 1 tap, and an honest Balance Verification prompt: *"Is ₹5,432 right?"* (`Yes` / `Fix`). Fixing calculates the delta and logs a transparent `ADJUSTMENT` transaction. Add a 1-tap `Sync Balance` button on Home.
 **Acceptance criteria:**
-- [ ] Confirming balance records a `USER_VERIFIED` snapshot
-- [ ] Fixing balance logs an `ADJUSTMENT` entry and preserves audit history
+- [x] Confirming balance records a `USER_VERIFIED` snapshot
+- [x] Fixing balance logs an `ADJUSTMENT` entry and preserves audit history
 **Verification:**
-- [ ] Tests pass: `./gradlew testDebugUnitTest --tests "*BalanceVerificationTest*"`
+- [x] Tests pass: `./gradlew testDebugUnitTest --tests "*BalanceVerificationTest*"`
 - [ ] Manual check: Verify and fix balance from Daily Review and confirm Home reflects it
 **Dependencies:** Task 11
 **Files likely touched:**
@@ -220,8 +220,8 @@ Sizing: **XS** (1 file), **S** (1-2 files), **M** (3-5 files).
 ---
 
 ### Checkpoint: Daily Driver Ready (V1)
-- [ ] Capture → voice widget → Daily Card inline actions → Balance Verification works end-to-end
-- [ ] Onboarding lets user set Daily Card time (default 10:00 PM) and Settings lets them change it
+- [x] Capture → voice widget → Daily Card inline actions → Balance Verification works end-to-end
+- [x] Onboarding lets user set Daily Card time (default 10:00 PM) and Settings lets them change it
 - [ ] Review with user before starting Phase 3
 
 ---

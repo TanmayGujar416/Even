@@ -22,8 +22,10 @@ import com.even.tracker.data.db.SnapshotOrigin
 import com.even.tracker.data.prefs.AppPrefs
 import com.even.tracker.ui.home.HomeScreen
 import com.even.tracker.ui.home.HomeViewModel
+import com.even.tracker.ui.notifications.DailyCardNotifier
 import com.even.tracker.ui.onboarding.BatteryWizardScreen
 import com.even.tracker.ui.onboarding.OnboardingScreen
+import com.even.tracker.ui.review.DailyReviewViewModel
 import com.even.tracker.ui.settings.SettingsScreen
 import com.even.tracker.ui.theme.EvenTheme
 import com.even.tracker.worker.DailyCardScheduler
@@ -33,11 +35,13 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity() {
 
     private val homeViewModel: HomeViewModel by viewModels()
+    private val dailyReviewViewModel: DailyReviewViewModel by viewModels()
     private lateinit var appPrefs: AppPrefs
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         appPrefs = AppPrefs(applicationContext)
+        val openReviewFromNotif = intent?.getBooleanExtra(DailyCardNotifier.EXTRA_OPEN_DAILY_REVIEW, false) == true
         enableEdgeToEdge()
 
         setContent {
@@ -96,6 +100,16 @@ class MainActivity : ComponentActivity() {
                             HomeScreen(
                                 viewModel = homeViewModel,
                                 onOpenSettings = { showSettings = true },
+                                openDailyReviewInitially = openReviewFromNotif,
+                                onConfirmBalanceRight = { accountId, paise ->
+                                    dailyReviewViewModel.confirmBalanceRight(accountId, paise)
+                                },
+                                onFixBalance = { accountId, calcPaise, actualPaise ->
+                                    dailyReviewViewModel.fixBalance(accountId, calcPaise, actualPaise)
+                                },
+                                onVerifyAllPending = {
+                                    dailyReviewViewModel.verifyAllPending()
+                                },
                             )
                         }
                     }
