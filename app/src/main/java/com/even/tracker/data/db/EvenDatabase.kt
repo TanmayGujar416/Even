@@ -6,6 +6,7 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverter
 import androidx.room.TypeConverters
+import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 class EvenTypeConverters {
@@ -36,8 +37,9 @@ class EvenTypeConverters {
         TransactionEntity::class,
         TransactionSourceCrossRef::class,
         BalanceSnapshotEntity::class,
+        LearnedRuleEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = false,
 )
 @TypeConverters(EvenTypeConverters::class)
@@ -47,9 +49,30 @@ abstract class EvenDatabase : RoomDatabase() {
     abstract fun rawEventDao(): RawEventDao
     abstract fun transactionDao(): TransactionDao
     abstract fun balanceSnapshotDao(): BalanceSnapshotDao
+    abstract fun learnedRuleDao(): LearnedRuleDao
 
     companion object {
         private const val DB_NAME = "even.db"
+
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `learned_rules` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `merchantNorm` TEXT NOT NULL,
+                        `categoryId` INTEGER NOT NULL,
+                        `hitCount` INTEGER NOT NULL,
+                        `priority` REAL NOT NULL,
+                        `updatedAt` INTEGER NOT NULL,
+                        FOREIGN KEY(`categoryId`) REFERENCES `categories`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_learned_rules_merchantNorm` ON `learned_rules` (`merchantNorm`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_learned_rules_categoryId` ON `learned_rules` (`categoryId`)")
+            }
+        }
 
         val DEFAULT_CATEGORIES = listOf(
             CategoryEntity(name = "Food", iconKey = "restaurant"),
@@ -81,6 +104,7 @@ abstract class EvenDatabase : RoomDatabase() {
 
         private fun buildDatabase(context: Context): EvenDatabase {
             return Room.databaseBuilder(context, EvenDatabase::class.java, DB_NAME)
+                .addMigrations(MIGRATION_1_2)
                 .addCallback(object : Callback() {
                     override fun onCreate(db: SupportSQLiteDatabase) {
                         super.onCreate(db)

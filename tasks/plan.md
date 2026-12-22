@@ -105,14 +105,14 @@ Phase 6: PC Dashboard & Backups (V4)
 - [ ] Review with user before starting Phase 3
 
 ### Phase 3: On-Device Smart Layer (V1.5)
-- [ ] Task 13: Implement auto-category defaults and Merchant Learning rule store
-- [ ] Task 14: Implement time-of-day Pattern Learning and Cash Guess prompts
-- [ ] Task 15: Implement confidence gating ("Silent when sure") and unknown-amount anomaly prompts
-- [ ] Task 16: Implement Subscription Finder (±15% price-change tolerance) and Leak Detector
-- [ ] Task 17: Implement Tomorrow Prediction and Balance Forecast engine
+- [x] Task 13: Implement auto-category defaults and Merchant Learning rule store
+- [x] Task 14: Implement time-of-day Pattern Learning and Cash Guess prompts
+- [x] Task 15: Implement confidence gating ("Silent when sure") and unknown-amount anomaly prompts
+- [x] Task 16: Implement Subscription Finder (±15% price-change tolerance) and Leak Detector
+- [x] Task 17: Implement Tomorrow Prediction and Balance Forecast engine
 
 ### Checkpoint: Smart Layer Complete
-- [ ] Smart learning, subscriptions, leaks, and forecast tests pass
+- [x] Smart learning, subscriptions, leaks, and forecast tests pass
 - [ ] Review with user before starting Phase 4
 
 ### Phase 4: Offline-First Groups & External Participants (V2)

@@ -30,6 +30,8 @@ class EvenNotificationListenerService : NotificationListenerService() {
             rawEventDao = db.rawEventDao(),
             transactionDao = db.transactionDao(),
             accountDao = db.accountDao(),
+            categoryDao = db.categoryDao(),
+            learnedRuleDao = db.learnedRuleDao(),
             parserRegistry = parserRegistry,
         )
     }

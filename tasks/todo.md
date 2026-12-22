@@ -231,10 +231,10 @@ Sizing: **XS** (1 file), **S** (1-2 files), **M** (3-5 files).
 ### Task 13: Implement auto-category defaults and Merchant Learning rule store
 **Description:** Ship curated Indian merchant keyword rules (Zomato/Swiggy=Food, Uber/Ola/Rapido=Travel, Jio/Airtel=Recharge, Blinkit/Zepto=Kirana) and a `learned_rules` Room table so correcting a merchant once (`Sharma Kirana → Kirana`) permanently applies to future captures.
 **Acceptance criteria:**
-- [ ] User correction immediately writes/updates normalized merchant rule with high priority
-- [ ] Seed rules categorize common merchants offline from day one
+- [x] User correction immediately writes/updates normalized merchant rule with high priority
+- [x] Seed rules categorize common merchants offline from day one
 **Verification:**
-- [ ] Tests pass: `./gradlew testDebugUnitTest --tests "*MerchantLearningTest*"`
+- [x] Tests pass: `./gradlew testDebugUnitTest --tests "*MerchantLearningTest*"`
 **Dependencies:** Task 7
 **Files likely touched:**
 - `app/src/main/java/com/even/tracker/domain/smart/Categorizer.kt`
@@ -246,10 +246,10 @@ Sizing: **XS** (1 file), **S** (1-2 files), **M** (3-5 files).
 ### Task 14: Implement time-of-day Pattern Learning and Cash Guess prompts
 **Description:** Track recurring time-bucket habits (e.g., 9am = bus, 1pm = lunch, 6pm = chai) to auto-categorize unknown merchants and optionally post gentle Cash Guess prompts (`Add bus ₹40? Yes / No`) when a strong routine is missed.
 **Acceptance criteria:**
-- [ ] Suggests category when merchant is unknown but time-slot confidence is high
-- [ ] Cash Guess supports snooze/opt-out so it never nags
+- [x] Suggests category when merchant is unknown but time-slot confidence is high
+- [x] Cash Guess supports snooze/opt-out so it never nags
 **Verification:**
-- [ ] Tests pass: `./gradlew testDebugUnitTest --tests "*PatternLearnerTest*"`
+- [x] Tests pass: `./gradlew testDebugUnitTest --tests "*PatternLearnerTest*"`
 **Dependencies:** Task 13
 **Files likely touched:**
 - `app/src/main/java/com/even/tracker/domain/smart/PatternLearner.kt`
@@ -259,10 +259,10 @@ Sizing: **XS** (1 file), **S** (1-2 files), **M** (3-5 files).
 ### Task 15: Implement confidence gating ("Silent when sure") and anomaly prompts
 **Description:** Score every transaction (`0.0–1.0`) from rule match + merchant history + amount stability. Score `>= 0.90` files silently with zero popups; `< 0.50` or large unknown debit (e.g., ₹2,000+) triggers a single `Split or personal?` prompt.
 **Acceptance criteria:**
-- [ ] Repeat high-confidence merchants produce zero notifications
-- [ ] Unknown high-value debit triggers `Split or personal?` prompt
+- [x] Repeat high-confidence merchants produce zero notifications
+- [x] Unknown high-value debit triggers `Split or personal?` prompt
 **Verification:**
-- [ ] Tests pass: `./gradlew testDebugUnitTest --tests "*ConfidenceGateTest*"`
+- [x] Tests pass: `./gradlew testDebugUnitTest --tests "*ConfidenceGateTest*"`
 **Dependencies:** Task 14
 **Files likely touched:**
 - `app/src/main/java/com/even/tracker/domain/smart/ConfidenceGate.kt`
@@ -272,10 +272,10 @@ Sizing: **XS** (1 file), **S** (1-2 files), **M** (3-5 files).
 ### Task 16: Implement Subscription Finder and Leak Detector
 **Description:** Detect recurring monthly charges (Netflix, Spotify, iCloud, WiFi) on normalized merchant + ~28–32 day cadence with ±15% price-change tolerance so price hikes still match. Aggregate small frequent spends (₹20/₹30/₹50) into monthly leak insights.
 **Acceptance criteria:**
-- [ ] Detects Netflix ₹199 → ₹299 change as the same recurring subscription
-- [ ] Totals monthly spend from micro-transactions under configurable threshold (default ₹100)
+- [x] Detects Netflix ₹199 → ₹299 change as the same recurring subscription
+- [x] Totals monthly spend from micro-transactions under configurable threshold (default ₹100)
 **Verification:**
-- [ ] Tests pass: `./gradlew testDebugUnitTest --tests "*SubscriptionAndLeakTest*"`
+- [x] Tests pass: `./gradlew testDebugUnitTest --tests "*SubscriptionAndLeakTest*"`
 **Dependencies:** Task 13
 **Files likely touched:**
 - `app/src/main/java/com/even/tracker/domain/smart/SubscriptionDetector.kt`
@@ -286,10 +286,10 @@ Sizing: **XS** (1 file), **S** (1-2 files), **M** (3-5 files).
 ### Task 17: Implement Tomorrow Prediction and Balance Forecast engine
 **Description:** Forecast tomorrow's expected outflows (due recurring bills + typical daily spend, e.g., `Netflix ₹299 + travel ₹200, keep ₹500 ready`) and burn-rate balance exhaustion date (`At this speed balance finishes by 26th`). Surface both on Daily Card and Home.
 **Acceptance criteria:**
-- [ ] Handles sparse history (< 7 days) gracefully with "Learning your pace"
-- [ ] Excludes internal `TRANSFER` entries and one-off large splits from daily burn rate
+- [x] Handles sparse history (< 7 days) gracefully with "Learning your pace"
+- [x] Excludes internal `TRANSFER` entries and one-off large splits from daily burn rate
 **Verification:**
-- [ ] Tests pass: `./gradlew testDebugUnitTest --tests "*ForecastEngineTest*"`
+- [x] Tests pass: `./gradlew testDebugUnitTest --tests "*ForecastEngineTest*"`
 **Dependencies:** Task 16
 **Files likely touched:**
 - `app/src/main/java/com/even/tracker/domain/smart/ForecastEngine.kt`
@@ -299,7 +299,7 @@ Sizing: **XS** (1 file), **S** (1-2 files), **M** (3-5 files).
 ---
 
 ### Checkpoint: Smart Layer Complete
-- [ ] Merchant, pattern, confidence, subscription, leak, and forecast tests all pass
+- [x] Merchant, pattern, confidence, subscription, leak, and forecast tests all pass
 - [ ] Review with user before starting Phase 4
 
 ---

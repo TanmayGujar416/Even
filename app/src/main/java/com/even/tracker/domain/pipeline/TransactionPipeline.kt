@@ -3,6 +3,8 @@ package com.even.tracker.domain.pipeline
 import com.even.tracker.data.db.AccountDao
 import com.even.tracker.data.db.AccountEntity
 import com.even.tracker.data.db.AccountType
+import com.even.tracker.data.db.CategoryDao
+import com.even.tracker.data.db.LearnedRuleDao
 import com.even.tracker.data.db.RawEventDao
 import com.even.tracker.data.db.RawEventEntity
 import com.even.tracker.data.db.RawEventStatus
@@ -17,6 +19,8 @@ import com.even.tracker.domain.dedup.ExistingTransactionSnapshot
 import com.even.tracker.domain.parser.ParsedEvent
 import com.even.tracker.domain.parser.ParserRegistry
 import com.even.tracker.domain.parser.RawNotificationInput
+import com.even.tracker.domain.smart.Categorizer
+import com.even.tracker.domain.smart.ConfidenceGate
 
 /**
  * End-to-end local capture pipeline:
@@ -26,8 +30,12 @@ class TransactionPipeline(
     private val rawEventDao: RawEventDao,
     private val transactionDao: TransactionDao,
     private val accountDao: AccountDao,
+    private val categoryDao: CategoryDao? = null,
+    private val learnedRuleDao: LearnedRuleDao? = null,
     private val parserRegistry: ParserRegistry = ParserRegistry(),
     private val deduplicator: Deduplicator = Deduplicator(),
+    private val categorizer: Categorizer = Categorizer(),
+    private val confidenceGate: ConfidenceGate = ConfidenceGate(),
     private val candidateLookbackMillis: Long = 24 * 60 * 60_000L,
 ) : TransactionSourceAdapter {
 
@@ -121,19 +129,34 @@ class TransactionPipeline(
             }
             DedupDecision.InsertNew -> {
                 val accountId = resolveDefaultAccountId()
+                val categories = categoryDao?.getAll().orEmpty()
+                val learnedRules = learnedRuleDao?.getAll().orEmpty()
+                val suggestion = categorizer.suggest(
+                    merchantNorm = parsed.merchantNorm,
+                    direction = parsed.direction,
+                    learnedRules = learnedRules,
+                    categoryIdByName = categories.associate { it.name to it.id },
+                    categoryNameById = categories.associate { it.id to it.name },
+                )
+                val gateDecision = confidenceGate.evaluate(
+                    direction = parsed.direction,
+                    amountPaise = parsed.amountPaise,
+                    merchantRaw = parsed.merchantRaw,
+                    suggestion = suggestion,
+                )
                 val txId = transactionDao.insert(
                     TransactionEntity(
                         accountId = accountId,
-                        categoryId = null,
+                        categoryId = suggestion.categoryId,
                         direction = parsed.direction,
                         amountPaise = parsed.amountPaise,
                         merchantRaw = parsed.merchantRaw,
                         merchantNorm = parsed.merchantNorm,
                         refId = parsed.refId,
                         occurredAt = parsed.occurredAt,
-                        confidence = INITIAL_AUTO_CONFIDENCE,
+                        confidence = gateDecision.confidence,
                         sourceKind = TransactionSourceKind.AUTO,
-                        status = TransactionStatus.NEEDS_REVIEW,
+                        status = gateDecision.status,
                     )
                 )
                 rawEventDao.updateStatus(rawEventId, RawEventStatus.PARSED)

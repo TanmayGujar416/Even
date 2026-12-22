@@ -17,6 +17,7 @@ import com.even.tracker.domain.balance.AccountBalanceResult
 import com.even.tracker.domain.balance.BalanceEngine
 import com.even.tracker.domain.balance.UnifiedBalanceSummary
 import com.even.tracker.domain.parser.ParserRegistry
+import com.even.tracker.domain.smart.Categorizer
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -67,7 +68,9 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val categoryDao = db.categoryDao()
     private val transactionDao = db.transactionDao()
     private val snapshotDao = db.balanceSnapshotDao()
+    private val learnedRuleDao = db.learnedRuleDao()
     private val balanceEngine = BalanceEngine()
+    private val categorizer = Categorizer()
 
     private val selectedAccountId = MutableStateFlow<Long?>(null)
     private val lastDeletedTx = MutableStateFlow<Pair<Long, TransactionStatus>?>(null)
@@ -165,6 +168,17 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             if (tx.status == TransactionStatus.NEEDS_REVIEW) {
                 transactionDao.updateStatus(transactionId, TransactionStatus.VERIFIED)
             }
+            // Merchant Learning: remember this correction for future captures.
+            if (tx.merchantNorm.isNotBlank() && tx.merchantNorm != "unknown") {
+                val existing = learnedRuleDao.findByMerchant(tx.merchantNorm)
+                val updated = categorizer.buildLearnedRule(
+                    existing = existing,
+                    merchantNorm = tx.merchantNorm,
+                    newCategoryId = categoryId,
+                    nowMillis = System.currentTimeMillis(),
+                )
+                learnedRuleDao.upsert(updated)
+            }
         }
     }
 
@@ -212,17 +226,27 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                     it.copy(id = id)
                 }
 
+            val normalized = ParserRegistry.normalizeMerchant(cleanLabel)
+            val categories = categoryDao.getAll()
+            val suggestion = categorizer.suggest(
+                merchantNorm = normalized,
+                direction = TransactionDirection.DEBIT,
+                learnedRules = learnedRuleDao.getAll(),
+                categoryIdByName = categories.associate { it.name to it.id },
+                categoryNameById = categories.associate { it.id to it.name },
+            )
+
             transactionDao.insert(
                 TransactionEntity(
                     accountId = account.id,
-                    categoryId = null,
+                    categoryId = suggestion.categoryId,
                     direction = TransactionDirection.DEBIT,
                     amountPaise = money.paise,
                     merchantRaw = cleanLabel,
-                    merchantNorm = ParserRegistry.normalizeMerchant(cleanLabel),
+                    merchantNorm = normalized,
                     refId = null,
                     occurredAt = System.currentTimeMillis(),
-                    confidence = 1.0f,
+                    confidence = suggestion.confidence,
                     sourceKind = TransactionSourceKind.MANUAL,
                     status = TransactionStatus.VERIFIED,
                 )
