@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
@@ -28,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -126,10 +128,16 @@ fun TransactionRow(
                         .clearAndSetSemantics {},
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(
-                        text = item.categoryName.take(1).uppercase(),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    val iconTint = if (item.categoryName.equals("Income", ignoreCase = true) && !isIgnored) {
+                        evenColors.credit
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    }
+                    Icon(
+                        painter = painterResource(id = categoryIconRes(item.categoryName)),
+                        contentDescription = null,
+                        tint = iconTint,
+                        modifier = Modifier.size(20.dp),
                     )
                 }
 

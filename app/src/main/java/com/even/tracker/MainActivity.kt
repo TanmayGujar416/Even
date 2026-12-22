@@ -10,6 +10,8 @@ import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -25,6 +27,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
 import com.even.tracker.data.db.AccountType
 import com.even.tracker.data.db.BalanceSnapshotEntity
 import com.even.tracker.data.db.EvenDatabase
@@ -124,15 +128,20 @@ class MainActivity : ComponentActivity() {
                                         containerColor = MaterialTheme.colorScheme.surface,
                                         contentColor = MaterialTheme.colorScheme.onSurface,
                                     ) {
-                                        val tabs = listOf("Home", "Groups", "Insights")
-                                        tabs.forEachIndexed { index, label ->
+                                        val tabs = listOf(
+                                            "Home" to R.drawable.ic_nav_home,
+                                            "Groups" to R.drawable.ic_nav_groups,
+                                            "Insights" to R.drawable.ic_nav_insights,
+                                        )
+                                        tabs.forEachIndexed { index, (label, iconRes) ->
                                             NavigationBarItem(
                                                 selected = selectedTab == index,
                                                 onClick = { selectedTab = index },
                                                 icon = {
-                                                    Text(
-                                                        text = label.take(1),
-                                                        style = MaterialTheme.typography.titleMedium,
+                                                    Icon(
+                                                        painter = painterResource(id = iconRes),
+                                                        contentDescription = null,
+                                                        modifier = Modifier.size(22.dp),
                                                     )
                                                 },
                                                 label = { Text(label) },
