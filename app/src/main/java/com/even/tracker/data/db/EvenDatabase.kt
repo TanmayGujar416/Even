@@ -27,6 +27,18 @@ class EvenTypeConverters {
 
     @TypeConverter fun fromSnapshotOrigin(value: SnapshotOrigin): String = value.name
     @TypeConverter fun toSnapshotOrigin(value: String): SnapshotOrigin = SnapshotOrigin.valueOf(value)
+
+    @TypeConverter fun fromParticipantType(value: ParticipantType): String = value.name
+    @TypeConverter fun toParticipantType(value: String): ParticipantType = ParticipantType.valueOf(value)
+
+    @TypeConverter fun fromNotifyChannel(value: NotifyChannel): String = value.name
+    @TypeConverter fun toNotifyChannel(value: String): NotifyChannel = NotifyChannel.valueOf(value)
+
+    @TypeConverter fun fromSplitMode(value: SplitMode): String = value.name
+    @TypeConverter fun toSplitMode(value: String): SplitMode = SplitMode.valueOf(value)
+
+    @TypeConverter fun fromSplitStatus(value: SplitStatus): String = value.name
+    @TypeConverter fun toSplitStatus(value: String): SplitStatus = SplitStatus.valueOf(value)
 }
 
 @Database(
@@ -38,8 +50,13 @@ class EvenTypeConverters {
         TransactionSourceCrossRef::class,
         BalanceSnapshotEntity::class,
         LearnedRuleEntity::class,
+        GroupEntity::class,
+        GroupMemberEntity::class,
+        SplitEntity::class,
+        SettlementEntity::class,
+        RecurringTemplateEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = false,
 )
 @TypeConverters(EvenTypeConverters::class)
@@ -50,6 +67,7 @@ abstract class EvenDatabase : RoomDatabase() {
     abstract fun transactionDao(): TransactionDao
     abstract fun balanceSnapshotDao(): BalanceSnapshotDao
     abstract fun learnedRuleDao(): LearnedRuleDao
+    abstract fun groupDao(): GroupDao
 
     companion object {
         private const val DB_NAME = "even.db"
@@ -71,6 +89,99 @@ abstract class EvenDatabase : RoomDatabase() {
                 )
                 db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_learned_rules_merchantNorm` ON `learned_rules` (`merchantNorm`)")
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_learned_rules_categoryId` ON `learned_rules` (`categoryId`)")
+            }
+        }
+
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `groups` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `name` TEXT NOT NULL,
+                        `groupToken` TEXT NOT NULL,
+                        `createdAt` INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_groups_groupToken` ON `groups` (`groupToken`)")
+
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `group_members` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `groupId` INTEGER NOT NULL,
+                        `displayName` TEXT NOT NULL,
+                        `participantType` TEXT NOT NULL,
+                        `phone` TEXT,
+                        `upiId` TEXT,
+                        `email` TEXT,
+                        `notifyChannel` TEXT NOT NULL,
+                        `externalToken` TEXT,
+                        `lastRemindedAt` INTEGER,
+                        FOREIGN KEY(`groupId`) REFERENCES `groups`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_group_members_groupId` ON `group_members` (`groupId`)")
+
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `splits` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `transactionId` INTEGER,
+                        `paidByMemberId` INTEGER NOT NULL,
+                        `groupId` INTEGER NOT NULL,
+                        `memberId` INTEGER NOT NULL,
+                        `mode` TEXT NOT NULL,
+                        `sharePaise` INTEGER NOT NULL,
+                        `status` TEXT NOT NULL,
+                        `label` TEXT NOT NULL,
+                        `occurredAt` INTEGER NOT NULL,
+                        FOREIGN KEY(`groupId`) REFERENCES `groups`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE,
+                        FOREIGN KEY(`memberId`) REFERENCES `group_members`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE,
+                        FOREIGN KEY(`paidByMemberId`) REFERENCES `group_members`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE,
+                        FOREIGN KEY(`transactionId`) REFERENCES `transactions`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_splits_groupId` ON `splits` (`groupId`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_splits_memberId` ON `splits` (`memberId`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_splits_paidByMemberId` ON `splits` (`paidByMemberId`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_splits_transactionId` ON `splits` (`transactionId`)")
+
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `settlements` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `groupId` INTEGER NOT NULL,
+                        `fromMemberId` INTEGER NOT NULL,
+                        `toMemberId` INTEGER NOT NULL,
+                        `amountPaise` INTEGER NOT NULL,
+                        `settledAt` INTEGER NOT NULL,
+                        FOREIGN KEY(`groupId`) REFERENCES `groups`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE,
+                        FOREIGN KEY(`fromMemberId`) REFERENCES `group_members`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE,
+                        FOREIGN KEY(`toMemberId`) REFERENCES `group_members`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_settlements_groupId` ON `settlements` (`groupId`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_settlements_fromMemberId` ON `settlements` (`fromMemberId`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_settlements_toMemberId` ON `settlements` (`toMemberId`)")
+
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `recurring_templates` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `groupId` INTEGER,
+                        `name` TEXT NOT NULL,
+                        `amountPaise` INTEGER NOT NULL,
+                        `dayOfMonth` INTEGER NOT NULL,
+                        FOREIGN KEY(`groupId`) REFERENCES `groups`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_recurring_templates_groupId` ON `recurring_templates` (`groupId`)")
             }
         }
 
@@ -104,7 +215,7 @@ abstract class EvenDatabase : RoomDatabase() {
 
         private fun buildDatabase(context: Context): EvenDatabase {
             return Room.databaseBuilder(context, EvenDatabase::class.java, DB_NAME)
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .addCallback(object : Callback() {
                     override fun onCreate(db: SupportSQLiteDatabase) {
                         super.onCreate(db)

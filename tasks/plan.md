@@ -116,14 +116,14 @@ Phase 6: PC Dashboard & Backups (V4)
 - [ ] Review with user before starting Phase 4
 
 ### Phase 4: Offline-First Groups & External Participants (V2)
-- [ ] Task 18: Implement group schema with `EXTERNAL` participants and all split calculators (equal, %, exact, shares, exclude, dispute)
-- [ ] Task 19: Implement Auto-Split prompt and People Learning suggestions
-- [ ] Task 20: Implement Debt Simplification (min-cash-flow) and 1-tap UPI Settle (`upi://pay`)
-- [ ] Task 21: Implement Recurring Group Kharcha and External Participant Reminders (`ExternalNotifierPort`: WhatsApp / SMS / Share Sheet)
-- [ ] Task 22: Implement Offline Group QR / Snapshot Share and relay-ready `GroupSyncPort` contract
+- [x] Task 18: Implement group schema with `EXTERNAL` participants and all split calculators (equal, %, exact, shares, exclude, dispute)
+- [x] Task 19: Implement Auto-Split prompt and People Learning suggestions
+- [x] Task 20: Implement Debt Simplification (min-cash-flow) and 1-tap UPI Settle (`upi://pay`)
+- [x] Task 21: Implement Recurring Group Kharcha and External Participant Reminders (`ExternalNotifierPort`: WhatsApp / SMS / Share Sheet)
+- [x] Task 22: Implement Offline Group QR / Snapshot Share and relay-ready `GroupSyncPort` contract
 
 ### Checkpoint: Group Splits Complete
-- [ ] Multi-person splits (with external participants), disputes, simplification, UPI deep link, and offline reminders verified
+- [x] Multi-person splits (with external participants), disputes, simplification, UPI deep link, and offline reminders verified
 - [ ] Review with user before starting Phase 5
 
 ### Phase 5: Wow Layer & Photo Bill Split (V3)
