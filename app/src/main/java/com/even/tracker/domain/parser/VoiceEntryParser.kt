@@ -20,7 +20,7 @@ data class ParsedVoiceEntry(
  */
 object VoiceEntryParser {
 
-    private val CREDIT_KEYWORDS = listOf("got", "received", "mila", "mile", "aaya", "credited")
+    private val CREDIT_KEYWORDS = listOf("got", "received", "mila", "mile", "aaya", "credited", "मिला", "मिले", "आया")
 
     private val CATEGORY_HINTS = mapOf(
         "chai" to "Food",
@@ -57,29 +57,41 @@ object VoiceEntryParser {
         "movie" to "Entertainment",
     )
 
-    private val AMOUNT_REGEX = Regex("""(?:₹|rs\.?|inr)?\s*([0-9]+(?:,[0-9]{2,3})*(?:\.[0-9]{1,2})?)""", RegexOption.IGNORE_CASE)
+    private val CURRENCY_AMOUNT_REGEX = Regex(
+        """(?:₹|rs\.?|inr)\s*([0-9]+(?:,[0-9]{2,3})*(?:\.[0-9]{1,2})?)""",
+        RegexOption.IGNORE_CASE,
+    )
+    private val AMOUNT_REGEX = Regex("""([0-9]+(?:,[0-9]{2,3})*(?:\.[0-9]{1,2})?)""")
     private val NOISE_WORDS = setOf(
         "rupees", "rupee", "rs", "inr", "bucks", "spent", "paid", "for", "on", "to",
         "from", "got", "received", "mila", "mile", "aaya", "credited", "se", "ka", "ki", "ke",
+        "से", "का", "की", "के", "रुपये", "रुपए", "मिला", "मिले", "आया",
     )
 
     fun parse(rawTranscript: String): ParsedVoiceEntry? {
         val cleaned = rawTranscript.trim()
         if (cleaned.isEmpty()) return null
 
-        val amountMatch = AMOUNT_REGEX.find(cleaned) ?: return null
+        // Prefer an explicitly currency-tagged amount; otherwise pick the last number
+        // so phrases like "2 coffees for 200" parse as ₹200 instead of ₹2.
+        val amountMatch = CURRENCY_AMOUNT_REGEX.findAll(cleaned).lastOrNull()
+            ?: AMOUNT_REGEX.findAll(cleaned).lastOrNull()
+            ?: return null
         val money = Money.parseOrNull(amountMatch.groupValues[1]) ?: return null
         if (!money.isPositive) return null
 
         val tokens = cleaned
-            .replace(amountMatch.value, " ")
+            .replaceRange(amountMatch.range, " ")
             .lowercase()
-            .replace(Regex("""[^a-z0-9\s]"""), " ")
+            .replace(Regex("""[^\p{L}\p{M}\p{N}\s]"""), " ")
             .split(Regex("""\s+"""))
             .filter { it.isNotBlank() }
 
         val lowerFull = cleaned.lowercase()
-        val isCredit = CREDIT_KEYWORDS.any { kw -> Regex("""\b$kw\b""").containsMatchIn(lowerFull) }
+        val isCredit = CREDIT_KEYWORDS.any { kw ->
+            val escaped = Regex.escape(kw)
+            Regex("""(?<![\p{L}\p{M}])$escaped(?![\p{L}\p{M}])""").containsMatchIn(lowerFull)
+        }
         val direction = if (isCredit) TransactionDirection.CREDIT else TransactionDirection.DEBIT
 
         val meaningfulWords = tokens.filterNot { it in NOISE_WORDS }

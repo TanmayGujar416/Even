@@ -3,6 +3,7 @@ package com.even.tracker.service
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 import com.even.tracker.data.db.EvenDatabase
 import com.even.tracker.data.db.TransactionStatus
 import com.even.tracker.data.prefs.AppPrefs
@@ -87,6 +88,8 @@ class NotificationActionReceiver : BroadcastReceiver() {
                         DailyCardNotifier.dismiss(context)
                     }
                 }
+            } catch (t: Throwable) {
+                Log.e("NotificationActionRx", "Failed handling action $action", t)
             } finally {
                 pendingResult.finish()
             }

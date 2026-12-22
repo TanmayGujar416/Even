@@ -1,5 +1,6 @@
 package com.even.tracker
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -37,11 +38,15 @@ class MainActivity : ComponentActivity() {
     private val homeViewModel: HomeViewModel by viewModels()
     private val dailyReviewViewModel: DailyReviewViewModel by viewModels()
     private lateinit var appPrefs: AppPrefs
+    private var openReviewRequested by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         appPrefs = AppPrefs(applicationContext)
-        val openReviewFromNotif = intent?.getBooleanExtra(DailyCardNotifier.EXTRA_OPEN_DAILY_REVIEW, false) == true
+        if (intent?.getBooleanExtra(DailyCardNotifier.EXTRA_OPEN_DAILY_REVIEW, false) == true) {
+            openReviewRequested = true
+            intent.removeExtra(DailyCardNotifier.EXTRA_OPEN_DAILY_REVIEW)
+        }
         enableEdgeToEdge()
 
         setContent {
@@ -100,7 +105,8 @@ class MainActivity : ComponentActivity() {
                             HomeScreen(
                                 viewModel = homeViewModel,
                                 onOpenSettings = { showSettings = true },
-                                openDailyReviewInitially = openReviewFromNotif,
+                                openDailyReviewInitially = openReviewRequested,
+                                onDailyReviewConsumed = { openReviewRequested = false },
                                 onConfirmBalanceRight = { accountId, paise ->
                                     dailyReviewViewModel.confirmBalanceRight(accountId, paise)
                                 },
@@ -115,6 +121,15 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.getBooleanExtra(DailyCardNotifier.EXTRA_OPEN_DAILY_REVIEW, false)) {
+            openReviewRequested = true
+            intent.removeExtra(DailyCardNotifier.EXTRA_OPEN_DAILY_REVIEW)
         }
     }
 

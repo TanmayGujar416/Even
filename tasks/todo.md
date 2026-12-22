@@ -180,7 +180,7 @@ Sizing: **XS** (1 file), **S** (1-2 files), **M** (3-5 files).
 - `app/src/main/java/com/even/tracker/widget/QuickAddWidget.kt`
 - `app/src/main/java/com/even/tracker/domain/parser/VoiceEntryParser.kt`
 - `app/src/main/java/com/even/tracker/ui/voice/VoiceCaptureActivity.kt`
-- `app/src/main/res/xml/quick_add_widget_info.xml` (`+ AndroidManifest.xml` `<receiver>`, `RECORD_AUDIO`)
+- `app/src/main/res/xml/quick_add_widget_info.xml` (`+ AndroidManifest.xml` `<receiver>`, system `RecognizerIntent` — zero `RECORD_AUDIO`)
 - `app/src/test/java/com/even/tracker/VoiceEntryParserTest.kt`
 **Estimated scope:** M (5 files)
 

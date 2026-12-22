@@ -80,7 +80,7 @@ class DailyCardWorker(
         val hasAccess = OemBatteryIntents.isNotificationAccessGranted(context)
         val lastHeartbeat = EvenNotificationListenerService.getLastHeartbeat(context)
         val health = OemBatteryIntents.evaluateListenerHealth(hasAccess, lastHeartbeat, nowMs)
-        val listenerPaused = health == ListenerHealthState.STALE
+        val listenerPaused = health == ListenerHealthState.STALE || health == ListenerHealthState.NOT_GRANTED
 
         val zone = ZoneId.systemDefault()
         val startOfDay = LocalDate.now(zone).atStartOfDay(zone).toInstant().toEpochMilli()
@@ -111,7 +111,9 @@ class DailyCardWorker(
             .take(2)
             .joinToString(" · ") { (cat, sum) -> "$cat ${Money(sum).formatInr()}" }
 
-        val pending = allRecent.firstOrNull { it.status == TransactionStatus.NEEDS_REVIEW }
+        val pending = allRecent
+            .filter { it.status == TransactionStatus.NEEDS_REVIEW }
+            .maxByOrNull { it.occurredAt }
 
         DailyCardNotifier.showDailyCard(
             context = context,

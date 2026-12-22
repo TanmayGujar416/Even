@@ -65,4 +65,22 @@ class VoiceEntryParserTest {
         assertNull(VoiceEntryParser.parse("hello"))
         assertNull(VoiceEntryParser.parse("chai 0"))
     }
+
+    @Test
+    fun multiNumberAndDevanagari_parseCorrectly() {
+        val coffees = VoiceEntryParser.parse("2 coffees for 200")
+        assertNotNull(coffees)
+        assertEquals(20_000L, coffees!!.amountPaise)
+        assertEquals(TransactionDirection.DEBIT, coffees.direction)
+
+        val currencyPreferred = VoiceEntryParser.parse("paid ₹150 for 3 samosas")
+        assertNotNull(currencyPreferred)
+        assertEquals(15_000L, currencyPreferred!!.amountPaise)
+
+        val hindiCredit = VoiceEntryParser.parse("राहुल से 300 मिला")
+        assertNotNull(hindiCredit)
+        assertEquals(TransactionDirection.CREDIT, hindiCredit!!.direction)
+        assertEquals(30_000L, hindiCredit.amountPaise)
+        assertEquals("राहुल", hindiCredit.label)
+    }
 }

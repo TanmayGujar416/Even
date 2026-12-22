@@ -41,6 +41,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -69,6 +70,7 @@ fun HomeScreen(
     viewModel: HomeViewModel,
     onOpenSettings: () -> Unit = {},
     openDailyReviewInitially: Boolean = false,
+    onDailyReviewConsumed: () -> Unit = {},
     onConfirmBalanceRight: (Long, Long) -> Unit = { _, _ -> },
     onFixBalance: (Long, Long, Long) -> Unit = { _, _, _ -> },
     onVerifyAllPending: () -> Unit = {},
@@ -82,8 +84,16 @@ fun HomeScreen(
     var editingItem by remember { mutableStateOf<LedgerItemUi?>(null) }
     var categoryOnlyItem by remember { mutableStateOf<LedgerItemUi?>(null) }
     var showAddCashDialog by remember { mutableStateOf(false) }
-    var showDailyReview by remember(openDailyReviewInitially) { mutableStateOf(openDailyReviewInitially) }
+    var showDailyReview by remember { mutableStateOf(false) }
     var showSyncDialog by remember { mutableStateOf(false) }
+    var reviewAccountId by remember { mutableStateOf<Long?>(null) }
+
+    LaunchedEffect(openDailyReviewInitially) {
+        if (openDailyReviewInitially) {
+            showDailyReview = true
+            onDailyReviewConsumed()
+        }
+    }
 
     fun triggerDelete(item: LedgerItemUi) {
         val deletedId = item.transaction.id
@@ -247,7 +257,10 @@ fun HomeScreen(
                     Surface(
                         color = evenColors.warningContainer,
                         shape = RoundedCornerShape(16.dp),
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .clickable { showDailyReview = true },
                     ) {
                         Row(
                             modifier = Modifier
@@ -483,14 +496,31 @@ fun HomeScreen(
         )
     }
 
-    val reviewTargetAccount = state.selectedAccountId?.let { id ->
+    val reviewTargetAccount = reviewAccountId?.let { id ->
+        state.summary.accounts.firstOrNull { it.accountId == id }
+    } ?: state.selectedAccountId?.let { id ->
         state.summary.accounts.firstOrNull { it.accountId == id }
     } ?: state.summary.accounts.firstOrNull()
 
     if (showDailyReview && reviewTargetAccount != null) {
-        val todayItems = state.dayGroups.firstOrNull { it.label == "Today" }?.items.orEmpty()
+        // Scope today's review summary strictly to the selected target account so totals match.
+        val todayItems = state.dayGroups
+            .firstOrNull { it.label == "Today" }
+            ?.items
+            .orEmpty()
+            .filter { it.transaction.accountId == reviewTargetAccount.accountId }
+        val scopedTodaySpend = todayItems
+            .filter {
+                it.transaction.direction == TransactionDirection.DEBIT &&
+                    it.transaction.status != com.even.tracker.data.db.TransactionStatus.IGNORED &&
+                    it.transaction.status != com.even.tracker.data.db.TransactionStatus.DELETED
+            }
+            .sumOf { it.transaction.amountPaise }
         val totalsByCat = todayItems
-            .filter { it.transaction.direction == TransactionDirection.DEBIT && it.transaction.status != com.even.tracker.data.db.TransactionStatus.IGNORED }
+            .filter {
+                it.transaction.direction == TransactionDirection.DEBIT &&
+                    it.transaction.status != com.even.tracker.data.db.TransactionStatus.IGNORED
+            }
             .groupBy { it.categoryName }
             .mapValues { (_, list) -> list.sumOf { it.transaction.amountPaise } }
         val maxCat = totalsByCat.values.maxOrNull()?.coerceAtLeast(1L) ?: 1L
@@ -500,9 +530,12 @@ fun HomeScreen(
             .map { (name, amt) -> CategoryBarUi(name, amt, amt.toFloat() / maxCat.toFloat()) }
 
         DailyReviewSheet(
+            accounts = state.summary.accounts,
+            selectedAccountId = reviewTargetAccount.accountId,
+            onSelectAccount = { reviewAccountId = it },
             accountName = reviewTargetAccount.name,
             balancePaise = reviewTargetAccount.balancePaise,
-            todaySpendPaise = state.todaySpendPaise,
+            todaySpendPaise = scopedTodaySpend,
             needsReviewCount = state.needsReviewCount,
             categoryBars = bars,
             onConfirmBalanceRight = {
@@ -520,7 +553,10 @@ fun HomeScreen(
                 showDailyReview = false
                 showAddCashDialog = true
             },
-            onDismiss = { showDailyReview = false },
+            onDismiss = {
+                showDailyReview = false
+                reviewAccountId = null
+            },
         )
     }
 
@@ -528,10 +564,14 @@ fun HomeScreen(
         SyncBalanceDialog(
             accountName = reviewTargetAccount.name,
             calculatedBalancePaise = reviewTargetAccount.balancePaise,
-            onDismiss = { showSyncDialog = false },
+            onDismiss = {
+                showSyncDialog = false
+                reviewAccountId = null
+            },
             onConfirmActualBalance = { actualPaise ->
                 onFixBalance(reviewTargetAccount.accountId, reviewTargetAccount.balancePaise, actualPaise)
                 showSyncDialog = false
+                reviewAccountId = null
             },
         )
     }

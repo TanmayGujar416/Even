@@ -1,6 +1,8 @@
 package com.even.tracker.ui.review
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,8 +13,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import com.even.tracker.domain.balance.AccountBalanceResult
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -33,6 +37,9 @@ import com.even.tracker.ui.theme.LocalEvenColors
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DailyReviewSheet(
+    accounts: List<AccountBalanceResult> = emptyList(),
+    selectedAccountId: Long? = null,
+    onSelectAccount: (Long) -> Unit = {},
     accountName: String,
     balancePaise: Long,
     todaySpendPaise: Long,
@@ -58,6 +65,37 @@ fun DailyReviewSheet(
                 .padding(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            // 0. Explicit account selector so user never verifies/fixes the wrong account
+            if (accounts.size > 1) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    accounts.forEach { acc ->
+                        val selected = acc.accountId == selectedAccountId
+                        Box(
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (selected) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.surfaceVariant,
+                                )
+                                .clickable { onSelectAccount(acc.accountId) }
+                                .padding(horizontal = 16.dp, vertical = 10.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = acc.name,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = if (selected) MaterialTheme.colorScheme.onSecondary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+
             // 1. Today's summary (zero-spend state handled cleanly)
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(

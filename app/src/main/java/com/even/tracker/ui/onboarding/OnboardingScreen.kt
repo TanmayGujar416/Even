@@ -221,9 +221,11 @@ private fun PermissionsAndBatteryStep(
             }
         }
 
+        val showNotifBanner = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !notifPermissionGranted
         BatteryWizardScreen(
             onContinue = onContinue,
             onSkip = onSkip,
+            applyStatusBarPadding = !showNotifBanner,
             modifier = Modifier.weight(1f),
         )
     }

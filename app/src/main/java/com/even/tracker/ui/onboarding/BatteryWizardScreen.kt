@@ -45,6 +45,7 @@ import com.even.tracker.ui.theme.LocalEvenColors
 fun BatteryWizardScreen(
     onContinue: () -> Unit,
     onSkip: (() -> Unit)? = null,
+    applyStatusBarPadding: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -78,7 +79,7 @@ fun BatteryWizardScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .statusBarsPadding()
+            .then(if (applyStatusBarPadding) Modifier.statusBarsPadding() else Modifier)
             .navigationBarsPadding()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 24.dp),

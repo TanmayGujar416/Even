@@ -36,10 +36,12 @@ class QuickAddWidget : GlanceAppWidget() {
     @Composable
     private fun WidgetContent(context: Context) {
         val voiceIntent = Intent(context, VoiceCaptureActivity::class.java).apply {
+            action = "com.even.tracker.ACTION_WIDGET_VOICE"
             putExtra(VoiceCaptureActivity.EXTRA_START_VOICE, true)
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
         val keypadIntent = Intent(context, VoiceCaptureActivity::class.java).apply {
+            action = "com.even.tracker.ACTION_WIDGET_KEYPAD"
             putExtra(VoiceCaptureActivity.EXTRA_START_VOICE, false)
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
