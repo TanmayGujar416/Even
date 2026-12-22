@@ -55,8 +55,10 @@ class EvenTypeConverters {
         SplitEntity::class,
         SettlementEntity::class,
         RecurringTemplateEntity::class,
+        BudgetEntity::class,
+        GoalEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = false,
 )
 @TypeConverters(EvenTypeConverters::class)
@@ -68,6 +70,7 @@ abstract class EvenDatabase : RoomDatabase() {
     abstract fun balanceSnapshotDao(): BalanceSnapshotDao
     abstract fun learnedRuleDao(): LearnedRuleDao
     abstract fun groupDao(): GroupDao
+    abstract fun wowDao(): WowDao
 
     companion object {
         private const val DB_NAME = "even.db"
@@ -185,6 +188,35 @@ abstract class EvenDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `budgets` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `categoryId` INTEGER NOT NULL,
+                        `monthlyLimitPaise` INTEGER NOT NULL,
+                        `warnAtPercent` INTEGER NOT NULL,
+                        FOREIGN KEY(`categoryId`) REFERENCES `categories`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_budgets_categoryId` ON `budgets` (`categoryId`)")
+
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `goals` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `name` TEXT NOT NULL,
+                        `targetPaise` INTEGER NOT NULL,
+                        `savedPaise` INTEGER NOT NULL,
+                        `createdAt` INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
         val DEFAULT_CATEGORIES = listOf(
             CategoryEntity(name = "Food", iconKey = "restaurant"),
             CategoryEntity(name = "Travel", iconKey = "directions_bus"),
@@ -215,7 +247,7 @@ abstract class EvenDatabase : RoomDatabase() {
 
         private fun buildDatabase(context: Context): EvenDatabase {
             return Room.databaseBuilder(context, EvenDatabase::class.java, DB_NAME)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                 .addCallback(object : Callback() {
                     override fun onCreate(db: SupportSQLiteDatabase) {
                         super.onCreate(db)

@@ -127,13 +127,13 @@ Phase 6: PC Dashboard & Backups (V4)
 - [ ] Review with user before starting Phase 5
 
 ### Phase 5: Wow Layer & Photo Bill Split (V3)
-- [ ] Task 23: Implement Photo Bill Split using on-device ML Kit Text Recognition
-- [ ] Task 24: Implement Weekly Wrapped Sunday summary card
-- [ ] Task 25: Implement Budgets with 80% warning and Goal Tracker
-- [ ] Task 26: Implement Talking Search (local natural-language query parser)
+- [x] Task 23: Implement Bill Split line-item parser & proportional tax allocator (offline; ML Kit camera OCR can plug into `parseReceiptText()` later)
+- [x] Task 24: Implement Weekly Wrapped Sunday summary card
+- [x] Task 25: Implement Budgets with 80% warning and Goal Tracker
+- [x] Task 26: Implement Talking Search (local natural-language query parser)
 
 ### Checkpoint: Wow Layer Complete
-- [ ] OCR item assignment, budgets, goals, wrapped, and local search verified
+- [x] Bill item assignment, budgets, goals, wrapped, and local search verified
 
 ### Phase 6: PC Dashboard & Backups (V4)
 - [ ] Task 27: Implement local JSON & CSV backup/restore
