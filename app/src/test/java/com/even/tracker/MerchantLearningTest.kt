@@ -66,4 +66,13 @@ class MerchantLearningTest {
         assertNull(result.categoryName)
         assertEquals(MatchSource.NONE, result.source)
     }
+
+    @Test
+    fun keywordMatching_respectsWordBoundaries_noFalsePositives() {
+        listOf("team lunch", "chocolate shop", "solar panel", "parent transfer", "lasagna house", "steam games").forEach { name ->
+            val result = categorizer.suggest(name, TransactionDirection.DEBIT, emptyList(), catIdByName, catNameById)
+            assertNull("Expected no keyword collision for '$name'", result.categoryName)
+            assertEquals(MatchSource.NONE, result.source)
+        }
+    }
 }

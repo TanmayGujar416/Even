@@ -25,6 +25,10 @@ class Categorizer(
     private val defaultKeywords: List<Pair<String, String>> = DEFAULT_INDIAN_KEYWORDS,
 ) {
 
+    private val compiledDefaultKeywords: List<Pair<Regex, String>> = defaultKeywords.map { (keyword, category) ->
+        Regex("""\b${Regex.escape(keyword.trim())}\b""", RegexOption.IGNORE_CASE) to category
+    }
+
     fun suggest(
         merchantNorm: String,
         direction: TransactionDirection,
@@ -66,9 +70,9 @@ class Categorizer(
             )
         }
 
-        // 2. Curated Indian merchant keywords (offline day-one defaults).
-        val defaultMatch = defaultKeywords.firstOrNull { (keyword, _) ->
-            clean.contains(keyword)
+        // 2. Curated Indian merchant keywords (offline day-one defaults, word-boundary safe).
+        val defaultMatch = compiledDefaultKeywords.firstOrNull { (regex, _) ->
+            regex.containsMatchIn(clean)
         }
         if (defaultMatch != null) {
             val catName = defaultMatch.second
@@ -178,7 +182,7 @@ class Categorizer(
             // Rent
             "rent" to "Rent",
             "hostel" to "Rent",
-            "pg " to "Rent",
+            "pg" to "Rent",
         )
     }
 }
