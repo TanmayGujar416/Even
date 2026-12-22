@@ -7,11 +7,19 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -22,8 +30,12 @@ import com.even.tracker.data.db.BalanceSnapshotEntity
 import com.even.tracker.data.db.EvenDatabase
 import com.even.tracker.data.db.SnapshotOrigin
 import com.even.tracker.data.prefs.AppPrefs
+import com.even.tracker.ui.group.GroupsScreen
+import com.even.tracker.ui.group.GroupsViewModel
 import com.even.tracker.ui.home.HomeScreen
 import com.even.tracker.ui.home.HomeViewModel
+import com.even.tracker.ui.insights.InsightsScreen
+import com.even.tracker.ui.insights.InsightsViewModel
 import com.even.tracker.ui.notifications.DailyCardNotifier
 import com.even.tracker.ui.onboarding.BatteryWizardScreen
 import com.even.tracker.ui.onboarding.OnboardingScreen
@@ -38,6 +50,8 @@ class MainActivity : ComponentActivity() {
 
     private val homeViewModel: HomeViewModel by viewModels()
     private val dailyReviewViewModel: DailyReviewViewModel by viewModels()
+    private val groupsViewModel: GroupsViewModel by viewModels()
+    private val insightsViewModel: InsightsViewModel by viewModels()
     private lateinit var appPrefs: AppPrefs
     private var openReviewRequested by mutableStateOf(false)
 
@@ -59,12 +73,9 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background,
                 ) {
-                    val current = prefs
-                    if (current == null) {
-                        // Wait briefly for local DataStore emission without flashing the wrong screen.
-                        return@Surface
-                    }
+                    val current = prefs ?: return@Surface
 
+                    var selectedTab by remember { mutableIntStateOf(0) }
                     var showSettings by remember { mutableStateOf(false) }
                     var showBatteryWizard by remember { mutableStateOf(false) }
 
@@ -105,21 +116,64 @@ class MainActivity : ComponentActivity() {
                         }
 
                         else -> {
-                            HomeScreen(
-                                viewModel = homeViewModel,
-                                onOpenSettings = { showSettings = true },
-                                openDailyReviewInitially = openReviewRequested,
-                                onDailyReviewConsumed = { openReviewRequested = false },
-                                onConfirmBalanceRight = { accountId, paise ->
-                                    dailyReviewViewModel.confirmBalanceRight(accountId, paise)
+                            BackHandler(enabled = selectedTab != 0) { selectedTab = 0 }
+                            Scaffold(
+                                containerColor = MaterialTheme.colorScheme.background,
+                                bottomBar = {
+                                    NavigationBar(
+                                        containerColor = MaterialTheme.colorScheme.surface,
+                                        contentColor = MaterialTheme.colorScheme.onSurface,
+                                    ) {
+                                        val tabs = listOf("Home", "Groups", "Insights")
+                                        tabs.forEachIndexed { index, label ->
+                                            NavigationBarItem(
+                                                selected = selectedTab == index,
+                                                onClick = { selectedTab = index },
+                                                icon = {
+                                                    Text(
+                                                        text = label.take(1),
+                                                        style = MaterialTheme.typography.titleMedium,
+                                                    )
+                                                },
+                                                label = { Text(label) },
+                                                colors = NavigationBarItemDefaults.colors(
+                                                    selectedIconColor = MaterialTheme.colorScheme.onSecondary,
+                                                    selectedTextColor = MaterialTheme.colorScheme.onSurface,
+                                                    indicatorColor = MaterialTheme.colorScheme.secondary,
+                                                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                ),
+                                            )
+                                        }
+                                    }
                                 },
-                                onFixBalance = { accountId, calcPaise, actualPaise ->
-                                    dailyReviewViewModel.fixBalance(accountId, calcPaise, actualPaise)
-                                },
-                                onVerifyAllPending = {
-                                    dailyReviewViewModel.verifyAllPending()
-                                },
-                            )
+                            ) { innerPadding ->
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(bottom = innerPadding.calculateBottomPadding()),
+                                ) {
+                                    when (selectedTab) {
+                                        0 -> HomeScreen(
+                                            viewModel = homeViewModel,
+                                            onOpenSettings = { showSettings = true },
+                                            openDailyReviewInitially = openReviewRequested,
+                                            onDailyReviewConsumed = { openReviewRequested = false },
+                                            onConfirmBalanceRight = { accountId, paise ->
+                                                dailyReviewViewModel.confirmBalanceRight(accountId, paise)
+                                            },
+                                            onFixBalance = { accountId, calcPaise, actualPaise ->
+                                                dailyReviewViewModel.fixBalance(accountId, calcPaise, actualPaise)
+                                            },
+                                            onVerifyAllPending = {
+                                                dailyReviewViewModel.verifyAllPending()
+                                            },
+                                        )
+                                        1 -> GroupsScreen(viewModel = groupsViewModel)
+                                        else -> InsightsScreen(viewModel = insightsViewModel)
+                                    }
+                                }
+                            }
                         }
                     }
                 }
