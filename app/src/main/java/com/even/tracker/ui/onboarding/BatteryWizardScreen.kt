@@ -137,16 +137,13 @@ fun BatteryWizardScreen(
             }
         }
 
-        // Brand-specific step checklist
+        // Brand-specific step checklist (clean inset dividers instead of raw bullet chars)
         Surface(
             color = MaterialTheme.colorScheme.surface,
             shape = RoundedCornerShape(20.dp),
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
                     text = "Quick steps",
                     style = MaterialTheme.typography.titleMedium,
@@ -154,7 +151,7 @@ fun BatteryWizardScreen(
                 )
                 guide.steps.forEach { step ->
                     Text(
-                        text = "• $step",
+                        text = step,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
