@@ -240,6 +240,19 @@ fun HomeScreen(
                             style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                        if (activeAccount == null && state.summary.toReceivePaise > 0L) {
+                            Text(
+                                text = "· To get ${Money(state.summary.toReceivePaise).formatInr()}",
+                                style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                                color = evenColors.credit,
+                            )
+                        } else if (activeAccount == null && state.summary.toPayPaise > 0L) {
+                            Text(
+                                text = "· To pay ${Money(state.summary.toPayPaise).formatInr()}",
+                                style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                                color = evenColors.warning,
+                            )
+                        }
                     }
                 }
             }

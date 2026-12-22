@@ -8,6 +8,7 @@ import com.even.tracker.data.db.AccountType
 import com.even.tracker.data.db.BalanceSnapshotEntity
 import com.even.tracker.data.db.CategoryEntity
 import com.even.tracker.data.db.EvenDatabase
+import com.even.tracker.data.db.ParticipantType
 import com.even.tracker.data.db.TransactionDirection
 import com.even.tracker.data.db.TransactionEntity
 import com.even.tracker.data.db.TransactionSourceKind
@@ -16,6 +17,7 @@ import com.even.tracker.domain.Money
 import com.even.tracker.domain.balance.AccountBalanceResult
 import com.even.tracker.domain.balance.BalanceEngine
 import com.even.tracker.domain.balance.UnifiedBalanceSummary
+import com.even.tracker.domain.group.SplitCalculator
 import com.even.tracker.domain.parser.ParserRegistry
 import com.even.tracker.domain.smart.Categorizer
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -69,6 +71,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val transactionDao = db.transactionDao()
     private val snapshotDao = db.balanceSnapshotDao()
     private val learnedRuleDao = db.learnedRuleDao()
+    private val groupDao = db.groupDao()
     private val balanceEngine = BalanceEngine()
     private val categorizer = Categorizer()
 
@@ -82,9 +85,22 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         accountDao.observeAll(),
         categoryDao.observeAll(),
         transactionDao.observeActive(),
+        groupDao.observeGroups(),
         selectedAccountId,
         lastDeletedTx,
-    ) { accounts, categories, transactions, selectedId, lastDeleted ->
+    ) { values ->
+        @Suppress("UNCHECKED_CAST")
+        val accounts = values[0] as List<AccountEntity>
+        @Suppress("UNCHECKED_CAST")
+        val categories = values[1] as List<CategoryEntity>
+        @Suppress("UNCHECKED_CAST")
+        val transactions = values[2] as List<TransactionEntity>
+        @Suppress("UNCHECKED_CAST")
+        val groups = values[3] as List<com.even.tracker.data.db.GroupEntity>
+        val selectedId = values[4] as Long?
+        @Suppress("UNCHECKED_CAST")
+        val lastDeleted = values[5] as Pair<Long, TransactionStatus>?
+
         val categoryMap = categories.associateBy { it.id }
         val accountMap = accounts.associateBy { it.id }
 
@@ -92,10 +108,25 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             val snapshot: BalanceSnapshotEntity? = snapshotDao.getLatestForAccount(account.id)
             balanceEngine.computeAccountBalance(account, snapshot, transactions)
         }
+
+        // Compute live group receivables/payables for SELF across all groups.
+        var toReceivePaise = 0L
+        var toPayPaise = 0L
+        for (group in groups) {
+            val members = groupDao.getMembers(group.id)
+            val selfMember = members.firstOrNull { it.participantType == ParticipantType.SELF } ?: continue
+            val splits = groupDao.getSplits(group.id)
+            val settlements = groupDao.getSettlements(group.id)
+            val nets = SplitCalculator.computeMemberNetBalances(splits, settlements)
+            val selfNet = nets[selfMember.id] ?: 0L
+            if (selfNet > 0L) toReceivePaise += selfNet
+            if (selfNet < 0L) toPayPaise += -selfNet
+        }
+
         val summary = balanceEngine.computeUnifiedSummary(
             accountBalances = accountBalances,
-            toReceivePaise = 0L, // Wired in Phase 4
-            toPayPaise = 0L,     // Wired in Phase 4
+            toReceivePaise = toReceivePaise,
+            toPayPaise = toPayPaise,
         )
 
         val visibleTxs = transactions.filter { tx ->
