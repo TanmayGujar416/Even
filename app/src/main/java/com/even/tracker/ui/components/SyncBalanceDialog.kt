@@ -39,6 +39,7 @@ fun SyncBalanceDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surface,
         title = { Text("Sync $accountName") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {

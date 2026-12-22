@@ -716,6 +716,7 @@ private fun AddCashDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surface,
         title = { Text("Add entry") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {

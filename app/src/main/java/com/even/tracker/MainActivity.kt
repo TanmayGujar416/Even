@@ -3,6 +3,7 @@ package com.even.tracker
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -81,12 +82,14 @@ class MainActivity : ComponentActivity() {
                         }
 
                         showBatteryWizard -> {
+                            BackHandler { showBatteryWizard = false }
                             BatteryWizardScreen(
                                 onContinue = { showBatteryWizard = false },
                             )
                         }
 
                         showSettings -> {
+                            BackHandler { showSettings = false }
                             SettingsScreen(
                                 dailyCardHour = current.dailyCardHour,
                                 dailyCardMinute = current.dailyCardMinute,
