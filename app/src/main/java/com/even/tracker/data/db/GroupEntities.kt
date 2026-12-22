@@ -225,4 +225,7 @@ interface GroupDao {
 
     @Query("SELECT * FROM recurring_templates WHERE groupId = :groupId")
     suspend fun getRecurringTemplates(groupId: Long): List<RecurringTemplateEntity>
+
+    @Query("DELETE FROM recurring_templates WHERE id = :id")
+    suspend fun deleteRecurringTemplate(id: Long)
 }

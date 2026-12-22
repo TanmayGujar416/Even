@@ -11,6 +11,7 @@ import com.even.tracker.data.db.GroupEntity
 import com.even.tracker.data.db.GroupMemberEntity
 import com.even.tracker.data.db.NotifyChannel
 import com.even.tracker.data.db.ParticipantType
+import com.even.tracker.data.db.RecurringTemplateEntity
 import com.even.tracker.data.db.SettlementEntity
 import com.even.tracker.data.db.SplitEntity
 import com.even.tracker.data.db.SplitMode
@@ -46,7 +47,9 @@ data class GroupCardUi(
     val selfNetPaise: Long,
     val transfers: List<SimplifiedTransferUi>,
     val shareText: String,
+    val shareJson: String,
     val splitCount: Int,
+    val recurringTemplates: List<RecurringTemplateEntity>,
 )
 
 class GroupsViewModel(application: Application) : AndroidViewModel(application) {
@@ -72,6 +75,7 @@ class GroupsViewModel(application: Application) : AndroidViewModel(application) 
             val members = groupDao.getMembers(group.id)
             val splits = groupDao.getSplits(group.id)
             val settlements = groupDao.getSettlements(group.id)
+            val recurring = groupDao.getRecurringTemplates(group.id)
             val nets = SplitCalculator.computeMemberNetBalances(splits, settlements)
             val transfers = DebtSimplifier.simplify(nets)
             val memberById = members.associateBy { it.id }
@@ -99,7 +103,9 @@ class GroupsViewModel(application: Application) : AndroidViewModel(application) 
                     )
                 },
                 shareText = GroupSnapshotEncoder.formatShareText(snapshot),
+                shareJson = GroupSnapshotEncoder.encodeJson(snapshot),
                 splitCount = splits.map { it.occurredAt }.distinct().size,
+                recurringTemplates = recurring,
             )
         }
         _groups.value = cards
@@ -190,6 +196,64 @@ class GroupsViewModel(application: Application) : AndroidViewModel(application) 
                     amountPaise = transfer.amountPaise,
                 )
             )
+            reload()
+        }
+    }
+
+    fun updateMemberContact(member: GroupMemberEntity, upiId: String?, phone: String?) {
+        val cleanUpi = upiId?.trim()?.ifEmpty { null }
+        val cleanPhone = phone?.trim()?.ifEmpty { null }
+        viewModelScope.launch(Dispatchers.IO) {
+            groupDao.updateMember(member.copy(upiId = cleanUpi, phone = cleanPhone))
+            reload()
+        }
+    }
+
+    fun addRecurringTemplate(groupId: Long, name: String, amountText: String, dayOfMonth: Int) {
+        val cleanName = name.trim().ifEmpty { return }
+        val money = Money.parseOrNull(amountText) ?: return
+        if (!money.isPositive) return
+        val clampedDay = dayOfMonth.coerceIn(1, 28)
+        viewModelScope.launch(Dispatchers.IO) {
+            groupDao.insertRecurringTemplate(
+                RecurringTemplateEntity(
+                    groupId = groupId,
+                    name = cleanName,
+                    amountPaise = money.paise,
+                    dayOfMonth = clampedDay,
+                )
+            )
+            reload()
+        }
+    }
+
+    fun deleteRecurringTemplate(templateId: Long) {
+        viewModelScope.launch(Dispatchers.IO) {
+            groupDao.deleteRecurringTemplate(templateId)
+            reload()
+        }
+    }
+
+    fun postRecurringNow(groupId: Long, template: RecurringTemplateEntity, paidByMemberId: Long) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val members = groupDao.getMembers(groupId)
+            if (members.isEmpty()) return@launch
+            val shares = SplitCalculator.splitEqual(template.amountPaise, members.map { it.id })
+            val now = System.currentTimeMillis()
+            val entities = shares.map { (memberId, sharePaise) ->
+                SplitEntity(
+                    transactionId = null,
+                    paidByMemberId = paidByMemberId,
+                    groupId = groupId,
+                    memberId = memberId,
+                    mode = SplitMode.EQUAL,
+                    sharePaise = sharePaise,
+                    status = SplitStatus.OWED,
+                    label = template.name,
+                    occurredAt = now,
+                )
+            }
+            groupDao.insertSplits(entities)
             reload()
         }
     }
