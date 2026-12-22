@@ -6,6 +6,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.room.withTransaction
 import com.even.tracker.data.db.EvenDatabase
 import com.even.tracker.data.db.GroupEntity
 import com.even.tracker.data.db.GroupMemberEntity
@@ -30,6 +31,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.UUID
 
 data class SimplifiedTransferUi(
@@ -38,6 +40,31 @@ data class SimplifiedTransferUi(
     val toName: String,
     val toMember: GroupMemberEntity?,
     val fromMember: GroupMemberEntity?,
+)
+
+data class SplitRowUi(
+    val splitId: Long,
+    val memberId: Long,
+    val memberName: String,
+    val sharePaise: Long,
+    val status: SplitStatus,
+)
+
+data class GroupExpenseUi(
+    val key: String,
+    val occurredAt: Long,
+    val label: String,
+    val paidByMemberId: Long,
+    val paidByName: String,
+    val totalPaise: Long,
+    val mode: SplitMode,
+    val splits: List<SplitRowUi>,
+)
+
+data class SettlementRowUi(
+    val settlement: SettlementEntity,
+    val fromName: String,
+    val toName: String,
 )
 
 data class GroupCardUi(
@@ -50,7 +77,60 @@ data class GroupCardUi(
     val shareJson: String,
     val splitCount: Int,
     val recurringTemplates: List<RecurringTemplateEntity>,
+    val expenses: List<GroupExpenseUi>,
+    val settlements: List<SettlementRowUi>,
 )
+
+object GroupsLogic {
+    /**
+     * Parses comma- or newline-separated friend names cleanly, trimming whitespace,
+     * removing blanks, and deduplicating case-insensitively (always reserving "you" for SELF).
+     */
+    fun parseFriendNames(raw: String): List<String> {
+        val seen = mutableSetOf("you")
+        return raw
+            .split(Regex("[,\\n]+"))
+            .map { it.trim() }
+            .filter { name ->
+                name.isNotEmpty() && seen.add(name.lowercase())
+            }
+    }
+
+    fun groupExpenses(
+        splits: List<SplitEntity>,
+        memberById: Map<Long, GroupMemberEntity>,
+    ): List<GroupExpenseUi> {
+        if (splits.isEmpty()) return emptyList()
+        return splits
+            .groupBy { Triple(it.occurredAt, it.paidByMemberId, it.label) }
+            .entries
+            .sortedByDescending { it.key.first }
+            .map { (key, rows) ->
+                val (occurredAt, paidById, label) = key
+                val activeTotal = rows
+                    .filter { it.status != SplitStatus.EXCLUDED }
+                    .sumOf { it.sharePaise }
+                GroupExpenseUi(
+                    key = "${occurredAt}_${paidById}_$label",
+                    occurredAt = occurredAt,
+                    label = label.ifBlank { "Group spend" },
+                    paidByMemberId = paidById,
+                    paidByName = memberById[paidById]?.displayName ?: "Member",
+                    totalPaise = activeTotal,
+                    mode = rows.first().mode,
+                    splits = rows.sortedBy { it.id }.map { row ->
+                        SplitRowUi(
+                            splitId = row.id,
+                            memberId = row.memberId,
+                            memberName = memberById[row.memberId]?.displayName ?: "Member",
+                            sharePaise = row.sharePaise,
+                            status = row.status,
+                        )
+                    },
+                )
+            }
+    }
+}
 
 class GroupsViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -70,7 +150,7 @@ class GroupsViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     private suspend fun refreshGroups(rawGroups: List<GroupEntity>? = null) {
-        val list = rawGroups ?: return
+        val list = rawGroups ?: groupDao.getAllGroups()
         val cards = list.map { group ->
             val members = groupDao.getMembers(group.id)
             val splits = groupDao.getSplits(group.id)
@@ -80,6 +160,7 @@ class GroupsViewModel(application: Application) : AndroidViewModel(application) 
             val transfers = DebtSimplifier.simplify(nets)
             val memberById = members.associateBy { it.id }
             val selfMember = members.firstOrNull { it.participantType == ParticipantType.SELF }
+            val expenses = GroupsLogic.groupExpenses(splits, memberById)
 
             val snapshot = GroupSnapshotEncoder.buildSnapshot(
                 group = group,
@@ -104,8 +185,16 @@ class GroupsViewModel(application: Application) : AndroidViewModel(application) 
                 },
                 shareText = GroupSnapshotEncoder.formatShareText(snapshot),
                 shareJson = GroupSnapshotEncoder.encodeJson(snapshot),
-                splitCount = splits.map { it.occurredAt }.distinct().size,
+                splitCount = expenses.size,
                 recurringTemplates = recurring,
+                expenses = expenses,
+                settlements = settlements.map { s ->
+                    SettlementRowUi(
+                        settlement = s,
+                        fromName = memberById[s.fromMemberId]?.displayName ?: "Member",
+                        toName = memberById[s.toMemberId]?.displayName ?: "Member",
+                    )
+                },
             )
         }
         _groups.value = cards
@@ -113,43 +202,97 @@ class GroupsViewModel(application: Application) : AndroidViewModel(application) 
 
     fun reload() {
         viewModelScope.launch(Dispatchers.IO) {
-            val current = _groups.value.map { it.group }
-            refreshGroups(current)
+            refreshGroups(groupDao.getAllGroups())
         }
     }
 
     fun createGroup(name: String, externalNamesCsv: String) {
         val cleanName = name.trim().ifEmpty { return }
-        val externalNames = externalNamesCsv
-            .split(",")
-            .map { it.trim() }
-            .filter { it.isNotEmpty() }
+        val externalNames = GroupsLogic.parseFriendNames(externalNamesCsv)
 
         viewModelScope.launch(Dispatchers.IO) {
-            val token = "grp_${UUID.randomUUID().toString().take(8)}"
-            val groupId = groupDao.insertGroup(
-                GroupEntity(name = cleanName, groupToken = token)
-            )
-            groupDao.insertMember(
-                GroupMemberEntity(
-                    groupId = groupId,
-                    displayName = "You",
-                    participantType = ParticipantType.SELF,
-                    notifyChannel = NotifyChannel.SHARE_SHEET,
+            // Atomic transaction so observeGroups() never fires mid-insert with missing friends.
+            db.withTransaction {
+                val token = "grp_${UUID.randomUUID().toString().take(8)}"
+                val groupId = groupDao.insertGroup(
+                    GroupEntity(name = cleanName, groupToken = token)
                 )
-            )
-            externalNames.forEach { friendName ->
                 groupDao.insertMember(
                     GroupMemberEntity(
                         groupId = groupId,
-                        displayName = friendName,
-                        participantType = ParticipantType.EXTERNAL,
-                        notifyChannel = NotifyChannel.WHATSAPP,
-                        externalToken = "ext_${UUID.randomUUID().toString().take(8)}",
+                        displayName = "You",
+                        participantType = ParticipantType.SELF,
+                        notifyChannel = NotifyChannel.SHARE_SHEET,
                     )
                 )
+                externalNames.forEach { friendName ->
+                    groupDao.insertMember(
+                        GroupMemberEntity(
+                            groupId = groupId,
+                            displayName = friendName,
+                            participantType = ParticipantType.EXTERNAL,
+                            notifyChannel = NotifyChannel.WHATSAPP,
+                            externalToken = "ext_${UUID.randomUUID().toString().take(8)}",
+                        )
+                    )
+                }
             }
-            reload()
+            refreshGroups(groupDao.getAllGroups())
+        }
+    }
+
+    fun renameGroup(groupId: Long, newName: String) {
+        val cleanName = newName.trim().ifEmpty { return }
+        viewModelScope.launch(Dispatchers.IO) {
+            val existing = groupDao.getGroupById(groupId) ?: return@launch
+            groupDao.updateGroup(existing.copy(name = cleanName))
+            refreshGroups(groupDao.getAllGroups())
+        }
+    }
+
+    fun deleteGroup(groupId: Long, onDeleted: () -> Unit = {}) {
+        viewModelScope.launch(Dispatchers.IO) {
+            groupDao.deleteGroup(groupId)
+            refreshGroups(groupDao.getAllGroups())
+            withContext(Dispatchers.Main) { onDeleted() }
+        }
+    }
+
+    fun addMember(groupId: Long, displayName: String, upiId: String? = null, phone: String? = null) {
+        val cleanName = displayName.trim().ifEmpty { return }
+        viewModelScope.launch(Dispatchers.IO) {
+            groupDao.insertMember(
+                GroupMemberEntity(
+                    groupId = groupId,
+                    displayName = cleanName,
+                    participantType = ParticipantType.EXTERNAL,
+                    upiId = upiId?.trim()?.ifEmpty { null },
+                    phone = phone?.trim()?.ifEmpty { null },
+                    notifyChannel = NotifyChannel.WHATSAPP,
+                    externalToken = "ext_${UUID.randomUUID().toString().take(8)}",
+                )
+            )
+            refreshGroups(groupDao.getAllGroups())
+        }
+    }
+
+    fun removeMember(member: GroupMemberEntity, onResult: (String?) -> Unit) {
+        if (member.participantType == ParticipantType.SELF) {
+            onResult("You can't be removed from your own group.")
+            return
+        }
+        viewModelScope.launch(Dispatchers.IO) {
+            val splitRefs = groupDao.countSplitsForMember(member.id)
+            val settlementRefs = groupDao.countSettlementsForMember(member.id)
+            if (splitRefs > 0 || settlementRefs > 0) {
+                withContext(Dispatchers.Main) {
+                    onResult("${member.displayName} has expenses or settlements here and can't be removed.")
+                }
+                return@launch
+            }
+            groupDao.deleteMember(member.id)
+            refreshGroups(groupDao.getAllGroups())
+            withContext(Dispatchers.Main) { onResult(null) }
         }
     }
 
@@ -158,6 +301,7 @@ class GroupsViewModel(application: Application) : AndroidViewModel(application) 
         label: String,
         amountText: String,
         paidByMemberId: Long,
+        includedMemberIds: List<Long>? = null,
     ) {
         val money = Money.parseOrNull(amountText) ?: return
         if (!money.isPositive) return
@@ -165,8 +309,13 @@ class GroupsViewModel(application: Application) : AndroidViewModel(application) 
 
         viewModelScope.launch(Dispatchers.IO) {
             val members = groupDao.getMembers(groupId)
-            if (members.isEmpty()) return@launch
-            val shares = SplitCalculator.splitEqual(money.paise, members.map { it.id })
+            val targets = if (includedMemberIds.isNullOrEmpty()) {
+                members.map { it.id }
+            } else {
+                members.map { it.id }.filter { it in includedMemberIds }
+            }
+            if (targets.isEmpty()) return@launch
+            val shares = SplitCalculator.splitEqual(money.paise, targets)
             val now = System.currentTimeMillis()
             val entities = shares.map { (memberId, sharePaise) ->
                 SplitEntity(
@@ -182,7 +331,52 @@ class GroupsViewModel(application: Application) : AndroidViewModel(application) 
                 )
             }
             groupDao.insertSplits(entities)
-            reload()
+            refreshGroups(groupDao.getAllGroups())
+        }
+    }
+
+    fun saveItemizedBillSplit(
+        groupId: Long,
+        label: String,
+        paidByMemberId: Long,
+        sharesByMemberId: Map<Long, Long>,
+    ) {
+        val nonZero = sharesByMemberId.filterValues { it > 0L }
+        if (nonZero.isEmpty()) return
+        val cleanLabel = label.trim().ifEmpty { "Itemized bill" }
+
+        viewModelScope.launch(Dispatchers.IO) {
+            val now = System.currentTimeMillis()
+            val entities = nonZero.map { (memberId, sharePaise) ->
+                SplitEntity(
+                    transactionId = null,
+                    paidByMemberId = paidByMemberId,
+                    groupId = groupId,
+                    memberId = memberId,
+                    mode = SplitMode.EXACT,
+                    sharePaise = sharePaise,
+                    status = SplitStatus.OWED,
+                    label = cleanLabel,
+                    occurredAt = now,
+                )
+            }
+            groupDao.insertSplits(entities)
+            refreshGroups(groupDao.getAllGroups())
+        }
+    }
+
+    fun deleteExpense(splitIds: List<Long>) {
+        if (splitIds.isEmpty()) return
+        viewModelScope.launch(Dispatchers.IO) {
+            groupDao.deleteSplitsByIds(splitIds)
+            refreshGroups(groupDao.getAllGroups())
+        }
+    }
+
+    fun toggleSplitStatus(splitId: Long, newStatus: SplitStatus) {
+        viewModelScope.launch(Dispatchers.IO) {
+            groupDao.updateSplitStatus(splitId, newStatus)
+            refreshGroups(groupDao.getAllGroups())
         }
     }
 
@@ -196,7 +390,14 @@ class GroupsViewModel(application: Application) : AndroidViewModel(application) 
                     amountPaise = transfer.amountPaise,
                 )
             )
-            reload()
+            refreshGroups(groupDao.getAllGroups())
+        }
+    }
+
+    fun deleteSettlement(settlementId: Long) {
+        viewModelScope.launch(Dispatchers.IO) {
+            groupDao.deleteSettlement(settlementId)
+            refreshGroups(groupDao.getAllGroups())
         }
     }
 
@@ -205,7 +406,7 @@ class GroupsViewModel(application: Application) : AndroidViewModel(application) 
         val cleanPhone = phone?.trim()?.ifEmpty { null }
         viewModelScope.launch(Dispatchers.IO) {
             groupDao.updateMember(member.copy(upiId = cleanUpi, phone = cleanPhone))
-            reload()
+            refreshGroups(groupDao.getAllGroups())
         }
     }
 
@@ -223,14 +424,14 @@ class GroupsViewModel(application: Application) : AndroidViewModel(application) 
                     dayOfMonth = clampedDay,
                 )
             )
-            reload()
+            refreshGroups(groupDao.getAllGroups())
         }
     }
 
     fun deleteRecurringTemplate(templateId: Long) {
         viewModelScope.launch(Dispatchers.IO) {
             groupDao.deleteRecurringTemplate(templateId)
-            reload()
+            refreshGroups(groupDao.getAllGroups())
         }
     }
 
@@ -254,7 +455,7 @@ class GroupsViewModel(application: Application) : AndroidViewModel(application) 
                 )
             }
             groupDao.insertSplits(entities)
-            reload()
+            refreshGroups(groupDao.getAllGroups())
         }
     }
 
@@ -279,7 +480,6 @@ class GroupsViewModel(application: Application) : AndroidViewModel(application) 
                 groupDao.updateMember(debtor.copy(lastRemindedAt = System.currentTimeMillis()))
                 context.startActivity(notifier.createLaunchIntent(context, result.payload))
             } else {
-                // Still allow user manual share if they tap again intentionally
                 context.startActivity(notifier.createLaunchIntent(context, payload))
             }
         }

@@ -81,11 +81,17 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val timeFormatter = DateTimeFormatter.ofPattern("h:mm a")
     private val dateFormatter = DateTimeFormatter.ofPattern("d MMM")
 
+    private val groupSignalFlow = combine(
+        groupDao.observeGroups(),
+        groupDao.observeAllSplitsCount(),
+        groupDao.observeAllSettlementsCount(),
+    ) { groups, _, _ -> groups }
+
     val uiState: StateFlow<HomeUiState> = combine(
         accountDao.observeAll(),
         categoryDao.observeAll(),
         transactionDao.observeActive(),
-        groupDao.observeGroups(),
+        groupSignalFlow,
         selectedAccountId,
         lastDeletedTx,
     ) { values ->

@@ -19,13 +19,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -44,7 +42,6 @@ import androidx.compose.ui.unit.dp
 import com.even.tracker.data.db.CategoryEntity
 import com.even.tracker.data.db.GoalEntity
 import com.even.tracker.domain.Money
-import com.even.tracker.domain.wow.ReceiptBillSplitter
 import com.even.tracker.ui.theme.LocalEvenColors
 
 @Composable
@@ -58,7 +55,6 @@ fun InsightsScreen(
     var showAddBudget by remember { mutableStateOf(false) }
     var showAddGoal by remember { mutableStateOf(false) }
     var contributeTarget by remember { mutableStateOf<GoalEntity?>(null) }
-    var showBillSplitter by remember { mutableStateOf(false) }
 
     LazyColumn(
         modifier = modifier
@@ -69,24 +65,11 @@ fun InsightsScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item(key = "header") {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = "Insights",
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.onBackground,
-                )
-                OutlinedButton(
-                    onClick = { showBillSplitter = true },
-                    shape = CircleShape,
-                    modifier = Modifier.heightIn(min = 48.dp),
-                ) {
-                    Text("Bill split")
-                }
-            }
+            Text(
+                text = "Insights",
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onBackground,
+            )
         }
 
         // Talking Search
@@ -531,12 +514,6 @@ fun InsightsScreen(
             },
         )
     }
-
-    if (showBillSplitter) {
-        BillSplitDialog(
-            onDismiss = { showBillSplitter = false },
-        )
-    }
 }
 
 @Composable
@@ -692,124 +669,6 @@ private fun ContributeGoalDialog(
         dismissButton = {
             TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text("Cancel")
-            }
-        },
-    )
-}
-
-@Composable
-private fun BillSplitDialog(
-    onDismiss: () -> Unit,
-) {
-    var peopleCsv by remember { mutableStateOf("You, Rahul, Aman") }
-    var rawText by remember {
-        mutableStateOf("Paneer Tikka 300\nGarlic Naan 120\nGST 5% 21")
-    }
-    var assignments by remember { mutableStateOf<Map<Int, Set<String>>>(emptyMap()) }
-
-    val people = remember(peopleCsv) {
-        peopleCsv.split(",").map { it.trim() }.filter { it.isNotEmpty() }
-    }
-    val parsed = remember(rawText) {
-        ReceiptBillSplitter.parseReceiptText(rawText)
-    }
-    val shares = remember(parsed, assignments, people) {
-        val effective = parsed.items.associate { item ->
-            item.id to (assignments[item.id]?.filter { it in people }?.toSet() ?: people.toSet())
-        }
-        ReceiptBillSplitter.computeShares(parsed.items, effective, parsed.taxPaise)
-    }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surface,
-        title = { Text("Itemized bill split") },
-        text = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                OutlinedTextField(
-                    value = peopleCsv,
-                    onValueChange = { peopleCsv = it },
-                    label = { Text("People (comma separated)") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedTextField(
-                    value = rawText,
-                    onValueChange = { rawText = it },
-                    label = { Text("Receipt lines (item + amount)") },
-                    minLines = 3,
-                    maxLines = 6,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                if (parsed.items.isNotEmpty()) {
-                    Text(
-                        text = "Tax/fees split proportionally: ${Money(parsed.taxPaise).formatInr()}",
-                        style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    parsed.items.forEach { item ->
-                        val assigned = assignments[item.id]?.filter { it in people }?.toSet() ?: people.toSet()
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(
-                                text = "${item.name} · ${Money(item.amountPaise).formatInr()}",
-                                style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                            Row(
-                                modifier = Modifier.horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            ) {
-                                people.forEach { person ->
-                                    val on = person in assigned
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(CircleShape)
-                                            .background(
-                                                if (on) MaterialTheme.colorScheme.secondary
-                                                else MaterialTheme.colorScheme.surfaceVariant,
-                                            )
-                                            .clickable {
-                                                val next = if (on) assigned - person else assigned + person
-                                                assignments = assignments + (item.id to next)
-                                            }
-                                            .padding(horizontal = 10.dp, vertical = 4.dp),
-                                    ) {
-                                        Text(
-                                            text = person,
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = if (on) MaterialTheme.colorScheme.onSecondary
-                                            else MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    shares.forEach { (person, amt) ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                        ) {
-                            Text(person, style = MaterialTheme.typography.bodyMedium)
-                            Text(
-                                text = Money(amt).formatInr(),
-                                style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
-                                color = LocalEvenColors.current.credit,
-                            )
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            Button(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text("Done")
             }
         },
     )

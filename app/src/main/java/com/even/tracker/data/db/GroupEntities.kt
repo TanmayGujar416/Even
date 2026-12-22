@@ -184,8 +184,17 @@ interface GroupDao {
     @Query("SELECT * FROM groups ORDER BY createdAt DESC")
     fun observeGroups(): Flow<List<GroupEntity>>
 
+    @Query("SELECT * FROM groups ORDER BY createdAt DESC")
+    suspend fun getAllGroups(): List<GroupEntity>
+
     @Query("SELECT * FROM groups WHERE id = :id LIMIT 1")
     suspend fun getGroupById(id: Long): GroupEntity?
+
+    @Update
+    suspend fun updateGroup(group: GroupEntity)
+
+    @Query("DELETE FROM groups WHERE id = :groupId")
+    suspend fun deleteGroup(groupId: Long)
 
     @Query("SELECT * FROM group_members WHERE groupId = :groupId ORDER BY id ASC")
     fun observeMembers(groupId: Long): Flow<List<GroupMemberEntity>>
@@ -193,14 +202,29 @@ interface GroupDao {
     @Query("SELECT * FROM group_members WHERE groupId = :groupId ORDER BY id ASC")
     suspend fun getMembers(groupId: Long): List<GroupMemberEntity>
 
+    @Query("DELETE FROM group_members WHERE id = :memberId")
+    suspend fun deleteMember(memberId: Long)
+
+    @Query("SELECT COUNT(*) FROM splits WHERE memberId = :memberId OR paidByMemberId = :memberId")
+    suspend fun countSplitsForMember(memberId: Long): Int
+
+    @Query("SELECT COUNT(*) FROM settlements WHERE fromMemberId = :memberId OR toMemberId = :memberId")
+    suspend fun countSettlementsForMember(memberId: Long): Int
+
     @Query("SELECT * FROM splits WHERE groupId = :groupId ORDER BY occurredAt DESC")
     fun observeSplits(groupId: Long): Flow<List<SplitEntity>>
 
     @Query("SELECT * FROM splits WHERE groupId = :groupId")
     suspend fun getSplits(groupId: Long): List<SplitEntity>
 
+    @Query("SELECT COUNT(*) FROM splits")
+    fun observeAllSplitsCount(): Flow<Int>
+
     @Query("SELECT * FROM settlements WHERE groupId = :groupId ORDER BY settledAt DESC")
     suspend fun getSettlements(groupId: Long): List<SettlementEntity>
+
+    @Query("SELECT COUNT(*) FROM settlements")
+    fun observeAllSettlementsCount(): Flow<Int>
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertGroup(group: GroupEntity): Long
@@ -214,11 +238,17 @@ interface GroupDao {
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertSplits(splits: List<SplitEntity>)
 
+    @Query("DELETE FROM splits WHERE id IN (:splitIds)")
+    suspend fun deleteSplitsByIds(splitIds: List<Long>)
+
     @Query("UPDATE splits SET status = :status WHERE id = :splitId")
     suspend fun updateSplitStatus(splitId: Long, status: SplitStatus)
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertSettlement(settlement: SettlementEntity): Long
+
+    @Query("DELETE FROM settlements WHERE id = :settlementId")
+    suspend fun deleteSettlement(settlementId: Long)
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertRecurringTemplate(template: RecurringTemplateEntity): Long

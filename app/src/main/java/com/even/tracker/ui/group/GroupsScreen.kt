@@ -1,6 +1,5 @@
 package com.even.tracker.ui.group
 
-import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -8,6 +7,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -43,7 +44,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.even.tracker.data.db.GroupMemberEntity
@@ -51,26 +51,17 @@ import com.even.tracker.data.db.ParticipantType
 import com.even.tracker.domain.Money
 import com.even.tracker.ui.theme.LocalEvenColors
 
-private data class SettlePromptTarget(
-    val groupCard: GroupCardUi,
-    val item: SimplifiedTransferUi,
-)
-
 @Composable
 fun GroupsScreen(
     viewModel: GroupsViewModel,
+    onOpenGroup: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val context = LocalContext.current
     val groups by viewModel.groups.collectAsState()
     val evenColors = LocalEvenColors.current
 
     var showCreateGroup by remember { mutableStateOf(false) }
-    var splitTargetGroup by remember { mutableStateOf<GroupCardUi?>(null) }
-    var editMemberTarget by remember { mutableStateOf<GroupMemberEntity?>(null) }
-    var settleTarget by remember { mutableStateOf<SettlePromptTarget?>(null) }
-    var shareTargetGroup by remember { mutableStateOf<GroupCardUi?>(null) }
-    var recurringTargetGroup by remember { mutableStateOf<GroupCardUi?>(null) }
+    var showStandaloneBillSplit by remember { mutableStateOf(false) }
 
     LazyColumn(
         modifier = modifier
@@ -91,12 +82,21 @@ fun GroupsScreen(
                     style = MaterialTheme.typography.headlineSmall,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
-                Button(
-                    onClick = { showCreateGroup = true },
-                    shape = CircleShape,
-                    modifier = Modifier.heightIn(min = 48.dp),
-                ) {
-                    Text("New group")
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        onClick = { showStandaloneBillSplit = true },
+                        shape = CircleShape,
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) {
+                        Text("Bill split")
+                    }
+                    Button(
+                        onClick = { showCreateGroup = true },
+                        shape = CircleShape,
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) {
+                        Text("New")
+                    }
                 }
             }
         }
@@ -118,7 +118,7 @@ fun GroupsScreen(
                             color = MaterialTheme.colorScheme.onSurface,
                         )
                         Text(
-                            text = "Split hostel rent, trips, or dinners — friends don't need Even installed.",
+                            text = "Split hostel rent, trips, auto rides, or dinners — friends don't need Even installed.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -137,28 +137,32 @@ fun GroupsScreen(
                 Surface(
                     color = MaterialTheme.colorScheme.surface,
                     shape = RoundedCornerShape(20.dp),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onOpenGroup(card.group.id) },
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                            ) {
                                 Text(
                                     text = card.group.name,
                                     style = MaterialTheme.typography.titleMedium,
                                     color = MaterialTheme.colorScheme.onSurface,
                                 )
                                 val externalCount = card.members.count { it.participantType == ParticipantType.EXTERNAL }
-                                val memberSubtitle = if (externalCount > 0) {
-                                    "${card.members.size} people · $externalCount not on Even"
-                                } else {
-                                    "${card.members.size} people"
+                                val memberSubtitle = buildString {
+                                    append("${card.members.size} people")
+                                    if (externalCount > 0) append(" · $externalCount not on Even")
                                 }
                                 Text(
                                     text = memberSubtitle,
@@ -183,136 +187,26 @@ fun GroupsScreen(
                             )
                         }
 
-                        // Tappable member chips for editing UPI ID & phone
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            card.members.forEach { member ->
-                                val hasUpi = !member.upiId.isNullOrBlank()
-                                val chipLabel = if (hasUpi) "${member.displayName} · UPI" else member.displayName
-                                Box(
-                                    modifier = Modifier
-                                        .heightIn(min = 36.dp)
-                                        .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                                        .clickable { editMemberTarget = member }
-                                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Text(
-                                        text = chipLabel,
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = if (hasUpi) evenColors.credit else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                            }
-                        }
-
-                        if (card.transfers.isNotEmpty()) {
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                            card.transfers.forEach { item ->
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Text(
-                                        text = "${item.fromName} → ${item.toName} · ${Money(item.transfer.amountPaise).formatInr()}",
-                                        style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                        TextButton(
-                                            onClick = { viewModel.launchReminder(context, card.group.name, item) },
-                                            modifier = Modifier.heightIn(min = 48.dp),
-                                        ) {
-                                            Text("Remind")
-                                        }
-                                        TextButton(
-                                            onClick = { settleTarget = SettlePromptTarget(card, item) },
-                                            modifier = Modifier.heightIn(min = 48.dp),
-                                        ) {
-                                            Text("Settle")
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        // Recurring monthly group expenses
-                        if (card.recurringTemplates.isNotEmpty()) {
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                            Text(
-                                text = "Monthly",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            card.recurringTemplates.forEach { tpl ->
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Text(
-                                        text = "${tpl.name} · ${Money(tpl.amountPaise).formatInr()} · Day ${tpl.dayOfMonth}",
-                                        style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                                        val payerId = card.selfMemberId ?: card.members.firstOrNull()?.id ?: 0L
-                                        TextButton(
-                                            onClick = {
-                                                if (payerId > 0L) {
-                                                    viewModel.postRecurringNow(card.group.id, tpl, payerId)
-                                                }
-                                            },
-                                            modifier = Modifier.heightIn(min = 48.dp),
-                                        ) {
-                                            Text("Split")
-                                        }
-                                        TextButton(
-                                            onClick = { viewModel.deleteRecurringTemplate(tpl.id) },
-                                            modifier = Modifier.heightIn(min = 48.dp),
-                                        ) {
-                                            Text("Remove", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
+                        val preview = card.transfers.firstOrNull()
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Button(
-                                onClick = { splitTargetGroup = card },
-                                shape = CircleShape,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .heightIn(min = 48.dp),
-                            ) {
-                                Text("Add split")
-                            }
-                            OutlinedButton(
-                                onClick = { recurringTargetGroup = card },
-                                shape = CircleShape,
-                                modifier = Modifier.heightIn(min = 48.dp),
-                            ) {
-                                Text("Monthly")
-                            }
-                            OutlinedButton(
-                                onClick = { shareTargetGroup = card },
-                                shape = CircleShape,
-                                modifier = Modifier.heightIn(min = 48.dp),
-                            ) {
-                                Text("QR")
-                            }
+                            Text(
+                                text = if (preview != null) {
+                                    "${preview.fromName} → ${preview.toName} · ${Money(preview.transfer.amountPaise).formatInr()}"
+                                } else {
+                                    "${card.expenses.size} expenses"
+                                },
+                                style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text(
+                                text = "Open →",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
                         }
                     }
                 }
@@ -330,79 +224,22 @@ fun GroupsScreen(
         )
     }
 
-    splitTargetGroup?.let { groupCard ->
-        AddSplitDialog(
-            groupCard = groupCard,
-            onDismiss = { splitTargetGroup = null },
-            onSave = { label, amount, paidById ->
-                viewModel.addEqualExpense(groupCard.group.id, label, amount, paidById)
-                splitTargetGroup = null
-            },
-        )
-    }
-
-    editMemberTarget?.let { member ->
-        EditMemberDialog(
-            member = member,
-            onDismiss = { editMemberTarget = null },
-            onSave = { upiId, phone ->
-                viewModel.updateMemberContact(member, upiId, phone)
-                editMemberTarget = null
-            },
-        )
-    }
-
-    settleTarget?.let { target ->
-        SettleActionDialog(
-            target = target,
-            onDismiss = { settleTarget = null },
-            onPayViaUpi = {
-                val launched = viewModel.launchUpiOrFallback(context, target.groupCard.group.name, target.item)
-                if (!launched) {
-                    Toast.makeText(
-                        context,
-                        "No UPI app found. Add a UPI ID or mark settled.",
-                        Toast.LENGTH_SHORT,
-                    ).show()
-                }
-                settleTarget = null
-            },
-            onMarkSettled = {
-                viewModel.markSettled(target.groupCard.group.id, target.item.transfer)
-                settleTarget = null
-            },
-        )
-    }
-
-    shareTargetGroup?.let { groupCard ->
-        GroupShareDialog(
-            groupCard = groupCard,
-            onDismiss = { shareTargetGroup = null },
-            onShareText = {
-                viewModel.shareGroupSummary(context, groupCard.shareText)
-            },
-        )
-    }
-
-    recurringTargetGroup?.let { groupCard ->
-        AddRecurringDialog(
-            groupName = groupCard.group.name,
-            onDismiss = { recurringTargetGroup = null },
-            onSave = { name, amount, day ->
-                viewModel.addRecurringTemplate(groupCard.group.id, name, amount, day)
-                recurringTargetGroup = null
-            },
+    if (showStandaloneBillSplit) {
+        BillSplitDialog(
+            onDismiss = { showStandaloneBillSplit = false },
         )
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun CreateGroupDialog(
+internal fun CreateGroupDialog(
     onDismiss: () -> Unit,
     onCreate: (String, String) -> Unit,
 ) {
     var name by remember { mutableStateOf("") }
     var friends by remember { mutableStateOf("") }
+    val previewNames = remember(friends) { GroupsLogic.parseFriendNames(friends) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -413,18 +250,40 @@ private fun CreateGroupDialog(
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("Group name (e.g. Goa trip)") },
+                    label = { Text("Group name (e.g. Hostel rent, Goa)") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
                     value = friends,
                     onValueChange = { friends = it },
-                    label = { Text("Friends (comma separated)") },
-                    supportingText = { Text("e.g. Rahul, Aman (marked Not on Even)") },
-                    singleLine = true,
+                    label = { Text("Friends (comma or new line)") },
+                    supportingText = { Text("You are added automatically.") },
+                    minLines = 2,
+                    maxLines = 4,
                     modifier = Modifier.fillMaxWidth(),
                 )
+                if (previewNames.isNotEmpty()) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        previewNames.forEach { friendName ->
+                            Box(
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.secondary)
+                                    .padding(horizontal = 10.dp, vertical = 4.dp),
+                            ) {
+                                Text(
+                                    text = friendName,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSecondary,
+                                )
+                            }
+                        }
+                    }
+                }
             }
         },
         confirmButton = {
@@ -448,7 +307,7 @@ private fun CreateGroupDialog(
 }
 
 @Composable
-private fun EditMemberDialog(
+internal fun EditMemberDialog(
     member: GroupMemberEntity,
     onDismiss: () -> Unit,
     onSave: (String?, String?) -> Unit,
@@ -502,13 +361,13 @@ private fun EditMemberDialog(
 }
 
 @Composable
-private fun SettleActionDialog(
-    target: SettlePromptTarget,
+internal fun SettleActionDialog(
+    groupCard: GroupCardUi,
+    item: SimplifiedTransferUi,
     onDismiss: () -> Unit,
     onPayViaUpi: () -> Unit,
     onMarkSettled: () -> Unit,
 ) {
-    val item = target.item
     val hasPayeeUpi = !item.toMember?.upiId.isNullOrBlank()
     val amountText = Money(item.transfer.amountPaise).formatInr()
 
@@ -519,7 +378,7 @@ private fun SettleActionDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    text = "${item.fromName} → ${item.toName} in ${target.groupCard.group.name}",
+                    text = "${item.fromName} → ${item.toName} in ${groupCard.group.name}",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -531,7 +390,7 @@ private fun SettleActionDialog(
                     )
                 } else {
                     Text(
-                        text = "Tip: Tap ${item.toName} on the card to save their UPI ID for 1-tap pay.",
+                        text = "Tip: Tap ${item.toName} under Members to save their UPI ID for 1-tap pay.",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -568,7 +427,7 @@ private fun SettleActionDialog(
 }
 
 @Composable
-private fun GroupShareDialog(
+internal fun GroupShareDialog(
     groupCard: GroupCardUi,
     onDismiss: () -> Unit,
     onShareText: () -> Unit,
@@ -629,7 +488,7 @@ private fun GroupShareDialog(
 }
 
 @Composable
-private fun AddRecurringDialog(
+internal fun AddRecurringDialog(
     groupName: String,
     onDismiss: () -> Unit,
     onSave: (String, String, Int) -> Unit,
@@ -691,15 +550,18 @@ private fun AddRecurringDialog(
 }
 
 @Composable
-private fun AddSplitDialog(
+internal fun AddSplitDialog(
     groupCard: GroupCardUi,
     onDismiss: () -> Unit,
-    onSave: (String, String, Long) -> Unit,
+    onSave: (String, String, Long, List<Long>) -> Unit,
 ) {
     var label by remember { mutableStateOf("") }
     var amount by remember { mutableStateOf("") }
     var paidById by remember {
         mutableStateOf(groupCard.selfMemberId ?: groupCard.members.firstOrNull()?.id ?: 0L)
+    }
+    var includedIds by remember(groupCard.group.id) {
+        mutableStateOf(groupCard.members.map { it.id }.toSet())
     }
 
     AlertDialog(
@@ -738,14 +600,14 @@ private fun AddSplitDialog(
                         val selected = member.id == paidById
                         Box(
                             modifier = Modifier
-                                .heightIn(min = 48.dp)
+                                .heightIn(min = 40.dp)
                                 .clip(CircleShape)
                                 .background(
                                     if (selected) MaterialTheme.colorScheme.secondary
                                     else MaterialTheme.colorScheme.surfaceVariant,
                                 )
                                 .clickable { paidById = member.id }
-                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                                .padding(horizontal = 14.dp, vertical = 8.dp),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
@@ -757,12 +619,52 @@ private fun AddSplitDialog(
                         }
                     }
                 }
+                Text(
+                    text = "Split between",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    groupCard.members.forEach { member ->
+                        val included = member.id in includedIds
+                        Box(
+                            modifier = Modifier
+                                .heightIn(min = 40.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (included) MaterialTheme.colorScheme.secondary
+                                    else MaterialTheme.colorScheme.surfaceVariant,
+                                )
+                                .clickable {
+                                    includedIds = if (included && includedIds.size > 1) {
+                                        includedIds - member.id
+                                    } else {
+                                        includedIds + member.id
+                                    }
+                                }
+                                .padding(horizontal = 14.dp, vertical = 8.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = member.displayName,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = if (included) MaterialTheme.colorScheme.onSecondary
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
             }
         },
         confirmButton = {
             Button(
-                onClick = { onSave(label, amount, paidById) },
-                enabled = Money.parseOrNull(amount)?.isPositive == true && paidById > 0L,
+                onClick = { onSave(label, amount, paidById, includedIds.toList()) },
+                enabled = Money.parseOrNull(amount)?.isPositive == true && paidById > 0L && includedIds.isNotEmpty(),
                 modifier = Modifier.heightIn(min = 48.dp),
             ) {
                 Text("Split equally")

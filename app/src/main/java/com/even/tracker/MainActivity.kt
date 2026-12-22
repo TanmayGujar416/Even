@@ -25,6 +25,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -34,6 +35,7 @@ import com.even.tracker.data.db.BalanceSnapshotEntity
 import com.even.tracker.data.db.EvenDatabase
 import com.even.tracker.data.db.SnapshotOrigin
 import com.even.tracker.data.prefs.AppPrefs
+import com.even.tracker.ui.group.GroupDetailScreen
 import com.even.tracker.ui.group.GroupsScreen
 import com.even.tracker.ui.group.GroupsViewModel
 import com.even.tracker.ui.home.HomeScreen
@@ -80,8 +82,11 @@ class MainActivity : ComponentActivity() {
                     val current = prefs ?: return@Surface
 
                     var selectedTab by remember { mutableIntStateOf(0) }
+                    var selectedGroupId by rememberSaveable { mutableStateOf<Long?>(null) }
                     var showSettings by remember { mutableStateOf(false) }
                     var showBatteryWizard by remember { mutableStateOf(false) }
+                    val allGroups by groupsViewModel.groups.collectAsState()
+                    val activeGroupCard = selectedGroupId?.let { id -> allGroups.firstOrNull { it.group.id == id } }
 
                     when {
                         !current.onboardingCompleted -> {
@@ -116,6 +121,15 @@ class MainActivity : ComponentActivity() {
                                 },
                                 onOpenBatteryWizard = { showBatteryWizard = true },
                                 onBack = { showSettings = false },
+                            )
+                        }
+
+                        selectedTab == 1 && activeGroupCard != null -> {
+                            BackHandler { selectedGroupId = null }
+                            GroupDetailScreen(
+                                card = activeGroupCard,
+                                viewModel = groupsViewModel,
+                                onBack = { selectedGroupId = null },
                             )
                         }
 
@@ -178,7 +192,10 @@ class MainActivity : ComponentActivity() {
                                                 dailyReviewViewModel.verifyAllPending()
                                             },
                                         )
-                                        1 -> GroupsScreen(viewModel = groupsViewModel)
+                                        1 -> GroupsScreen(
+                                            viewModel = groupsViewModel,
+                                            onOpenGroup = { groupId -> selectedGroupId = groupId },
+                                        )
                                         else -> InsightsScreen(viewModel = insightsViewModel)
                                     }
                                 }
