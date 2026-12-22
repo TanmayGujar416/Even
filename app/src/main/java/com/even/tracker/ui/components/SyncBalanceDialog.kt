@@ -3,6 +3,7 @@ package com.even.tracker.ui.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -71,12 +72,16 @@ fun SyncBalanceDialog(
             Button(
                 onClick = { parsedActual?.let { onConfirmActualBalance(it.paise) } },
                 enabled = parsedActual != null,
+                modifier = Modifier.heightIn(min = 48.dp),
             ) {
                 Text("Save balance")
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) {
                 Text("Cancel")
             }
         },

@@ -82,7 +82,7 @@ fun BatteryWizardScreen(
             .then(if (applyStatusBarPadding) Modifier.statusBarsPadding() else Modifier)
             .navigationBarsPadding()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 24.dp),
+            .padding(horizontal = 16.dp, vertical = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text(
@@ -174,12 +174,8 @@ fun BatteryWizardScreen(
             }
         }
 
-        Button(
+        OutlinedButton(
             onClick = { OemBatteryIntents.openBatterySettings(context, brand) },
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-            ),
             shape = CircleShape,
             modifier = Modifier
                 .fillMaxWidth()
@@ -193,8 +189,8 @@ fun BatteryWizardScreen(
         Button(
             onClick = onContinue,
             colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.secondary,
-                contentColor = MaterialTheme.colorScheme.onSecondary,
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
             ),
             shape = CircleShape,
             modifier = Modifier

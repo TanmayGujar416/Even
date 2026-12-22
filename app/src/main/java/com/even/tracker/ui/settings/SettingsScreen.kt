@@ -89,7 +89,7 @@ fun SettingsScreen(
                         )
                         Text(
                             text = AppPrefs.formatTime(dailyCardHour, dailyCardMinute),
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }

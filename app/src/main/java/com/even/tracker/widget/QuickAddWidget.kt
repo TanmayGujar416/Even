@@ -2,7 +2,10 @@ package com.even.tracker.widget
 
 import android.content.Context
 import android.content.Intent
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.glance.Button
 import androidx.glance.GlanceId
@@ -11,6 +14,7 @@ import androidx.glance.GlanceTheme
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.action.actionStartActivity
+import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
 import androidx.glance.layout.Alignment
@@ -19,15 +23,35 @@ import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.padding
 import androidx.glance.layout.width
+import androidx.glance.material3.ColorProviders
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import com.even.tracker.ui.voice.VoiceCaptureActivity
+
+private val EvenWidgetColors = ColorProviders(
+    light = lightColorScheme(
+        primary = Color(0xFF163300),
+        onPrimary = Color(0xFFFFFFFF),
+        secondary = Color(0xFF9FE870),
+        onSecondary = Color(0xFF163300),
+        surface = Color(0xFFFFFFFF),
+        onSurface = Color(0xFF122019),
+    ),
+    dark = darkColorScheme(
+        primary = Color(0xFF9FE870),
+        onPrimary = Color(0xFF163300),
+        secondary = Color(0xFF9FE870),
+        onSecondary = Color(0xFF163300),
+        surface = Color(0xFF161B18),
+        onSurface = Color(0xFFEFF3EF),
+    ),
+)
 
 class QuickAddWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         provideContent {
-            GlanceTheme {
+            GlanceTheme(colors = EvenWidgetColors) {
                 WidgetContent(context)
             }
         }
@@ -50,7 +74,8 @@ class QuickAddWidget : GlanceAppWidget() {
             modifier = GlanceModifier
                 .fillMaxSize()
                 .background(GlanceTheme.colors.surface)
-                .padding(horizontal = 12.dp, vertical = 8.dp),
+                .cornerRadius(24.dp)
+                .padding(horizontal = 14.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -58,7 +83,7 @@ class QuickAddWidget : GlanceAppWidget() {
                 text = "Even",
                 style = TextStyle(color = GlanceTheme.colors.onSurface),
             )
-            Spacer(modifier = GlanceModifier.width(12.dp))
+            Spacer(modifier = GlanceModifier.width(10.dp))
             Button(
                 text = "Speak",
                 onClick = actionStartActivity(voiceIntent),

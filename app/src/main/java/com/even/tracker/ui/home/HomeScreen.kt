@@ -52,9 +52,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.even.tracker.data.db.TransactionDirection
 import com.even.tracker.domain.Money
 import com.even.tracker.ui.components.SyncBalanceDialog
@@ -141,7 +145,7 @@ fun HomeScreen(
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
                 shape = CircleShape,
-                modifier = Modifier.navigationBarsPadding(),
+                modifier = Modifier.semantics { contentDescription = "Add entry" },
             ) {
                 Text(
                     text = "+",
@@ -167,11 +171,17 @@ fun HomeScreen(
                     state.summary.accounts.firstOrNull { it.accountId == id }
                 }
                 val displayedBalance = activeAccount?.balancePaise ?: state.summary.unifiedNetPaise
+                val displayedText = Money(displayedBalance).formatInr()
+                val heroFontSize = when {
+                    displayedText.length >= 13 -> 26.sp
+                    displayedText.length >= 10 -> 30.sp
+                    else -> 36.sp
+                }
                 val statusLabel = when {
                     activeAccount?.isUnset == true -> "Unset balance"
                     activeAccount?.isEstimated == false -> "Verified"
                     state.summary.accounts.all { it.isUnset } -> "Opening balance unset"
-                    else -> "Estimated"
+                    else -> "Estimated · Sync"
                 }
 
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -184,6 +194,9 @@ fun HomeScreen(
                             text = if (activeAccount == null) "Net balance" else activeAccount.name,
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
                         )
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             TextButton(
@@ -207,10 +220,11 @@ fun HomeScreen(
                         }
                     }
                     Text(
-                        text = Money(displayedBalance).formatInr(),
-                        style = MaterialTheme.typography.displayLarge,
+                        text = displayedText,
+                        style = MaterialTheme.typography.displayLarge.copy(fontSize = heroFontSize),
                         color = MaterialTheme.colorScheme.onBackground,
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -278,13 +292,42 @@ fun HomeScreen(
                                 text = reviewText,
                                 style = MaterialTheme.typography.labelLarge,
                                 color = evenColors.warning,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Text(
+                                text = "Review",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = evenColors.warning,
                             )
                         }
                     }
                 }
             }
 
-            if (!state.isLoading && state.dayGroups.isEmpty()) {
+            if (state.isLoading) {
+                item(key = "loading_skeleton") {
+                    Surface(
+                        color = MaterialTheme.colorScheme.surface,
+                        shape = RoundedCornerShape(20.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(16.dp),
+                        ) {
+                            repeat(3) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(40.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(MaterialTheme.colorScheme.surfaceVariant),
+                                )
+                            }
+                        }
+                    }
+                }
+            } else if (state.dayGroups.isEmpty()) {
                 item(key = "empty") {
                     Surface(
                         color = MaterialTheme.colorScheme.surface,
@@ -613,7 +656,8 @@ private fun CategoryPickerContent(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 8.dp),
+            .navigationBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
@@ -712,12 +756,16 @@ private fun AddCashDialog(
             Button(
                 onClick = { onSave(label, amount, selectedAccountId) },
                 enabled = Money.parseOrNull(amount)?.isPositive == true,
+                modifier = Modifier.heightIn(min = 48.dp),
             ) {
                 Text("Save entry")
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) {
                 Text("Cancel")
             }
         },

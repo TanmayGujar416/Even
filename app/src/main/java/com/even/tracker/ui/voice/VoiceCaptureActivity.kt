@@ -18,7 +18,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -97,8 +102,12 @@ class VoiceCaptureActivity : ComponentActivity() {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(Color.Black.copy(alpha = 0.45f))
-                        .padding(horizontal = 20.dp, vertical = 24.dp),
+                        .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.45f))
+                        .statusBarsPadding()
+                        .navigationBarsPadding()
+                        .imePadding()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp, vertical = 24.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     QuickCashCard(
@@ -213,7 +222,7 @@ private fun QuickCashCard(
 ) {
     Surface(
         color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(20.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
@@ -272,12 +281,19 @@ private fun QuickCashCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                TextButton(onClick = onRetryVoice) { Text("Speak") }
+                TextButton(
+                    onClick = onRetryVoice,
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) { Text("Speak") }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = onDismiss) { Text("Cancel") }
+                    TextButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) { Text("Cancel") }
                     Button(
                         onClick = onSave,
                         enabled = Money.parseOrNull(amount)?.isPositive == true,
+                        modifier = Modifier.heightIn(min = 48.dp),
                     ) {
                         Text("Save cash")
                     }
